@@ -780,6 +780,27 @@ En el panel, **Pantalla → Rotación de la pantalla**: *Automática*, *Horizont
 **Cambié el panel web y no se ve.**
 Faltó volver a correr `tools\pack_web.py` antes de compilar (ver paso 4).
 
+**El equipo levanta temperatura aunque no le hable a Sofía.**
+No es el bridge: es la cara dibujándose. Medido con `buddydraw`, un cuadro de la
+cara costaba ~96 ms de CPU y el lazo la dibuja tan rápido como puede mientras el
+vidrio está prendido. El firmware ya bajó ese costo (hoy ~74 ms) y, desde esta
+versión, la cara se dibuja más lento cuando cabecea o duerme, el LED no se
+reenvía si no cambia el color y el lazo pasa de 200 a 20 pasadas por segundo con
+el vidrio apagado. El sensor del chip **no** se usa: comparte hardware con el
+WiFi y sondearlo cuelga la placa; el calor se mide desde afuera.
+
+Lo que más enfría, en orden:
+
+1. **Tildar Sofía en el apagado automático** (Pantalla → Apagado automático). Hoy
+   arranca excluida, así que el vidrio nunca se apaga. Con la casilla marcada, a
+   los 30 minutos sin tocar nada el equipo deja de dibujar y de empujar el panel.
+2. **Bajar el brillo del LCD o el nivel del LED trasero** desde CONFIG o el
+   panel: son luz y calor directos.
+3. Si querés medir antes y después, `temp` por consola informa `loop=` (paso del
+   lazo), `ps=` (modem sleep) y la frecuencia de CPU; `buddydraw` da el costo real
+   de un cuadro. `tools\verify_power.py` corre esos chequeos solo y dice PASS o
+   FAIL.
+
 ---
 
 ## 14. Volver al firmware original
