@@ -17,6 +17,7 @@
 #include "imu.h"
 #include "net.h"
 #include "net_ap_policy.h"
+#include "power_policy.h"
 #include "rgb.h"
 #include "rotation.h"
 #include "buddy_phase.h"
@@ -193,14 +194,15 @@ static void printTemp() {
   const NetStatus &st = netStatus();
   Serial.printf(
       "temp cpu=%lud  heap=%lu psram=%lu  ap=%s clients=%u  "
-      "sta=%s rssi=%d  mode=%u  ps=%s  bl=%u rgb=%u\n",
+      "sta=%s rssi=%d  mode=%u  ps=%s  loop=%ums  bl=%u rgb=%u\n",
       (unsigned long)getCpuFrequencyMhz(),
       (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getFreePsram(),
       st.apActive ? "on" : "off", (unsigned)st.apClients,
       st.staConnected ? "ok" : (st.staConfigured ? "down" : "unset"),
       (int)st.staRssi, (unsigned)(WiFi.getMode()),
-      netWifiSleep() ? "on" : "off", (unsigned)displayGetBacklight(),
-      (unsigned)rgbLevel());
+      netWifiSleep() ? "on" : "off",
+      (unsigned)powerLoopDelayMs(displayIsAwake()),
+      (unsigned)displayGetBacklight(), (unsigned)rgbLevel());
 }
 
 static void printImu() {

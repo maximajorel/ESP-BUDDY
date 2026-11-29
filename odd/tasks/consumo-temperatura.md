@@ -34,14 +34,14 @@ pida.
 
 | ID | Spec | Route | Commit |
 |----|------|-------|--------|
-| T1 | S1 | inline: doc con la foto medida del equipo en reposo | — |
-| T2 | S4 | inline: `tools/probes/power.txt` y la tabla en `docs/ARCHITECTURE.md` | — |
-| T3 | S2,S3 | inline: `power_policy.h` puro + test, lazo (delay y CPU) | — |
-| T4 | S2 | inline: transposición del panel por tiles + test diferencial + `-O2` | — |
-| T5 | S2,S3 | inline: modem sleep con `wifips` y campo `ps=` en `temp` | — |
-| T6 | S2 | inline: IMU a ODR bajo y LED que no repinta el mismo color | — |
-| T7 | S2 | inline: cadencia de dibujo por etapa de sueño (puro + test) | — |
-| T8 | S1,S3 | hardware: flash autorizado, `buddydraw`/`temp` antes y después | — |
+| T1 | S1 | inline: doc con la foto medida del equipo en reposo | 3f4a0fa |
+| T2 | S4 | inline: `tools/probes/power.txt` y la tabla en `docs/ARCHITECTURE.md` | 3f4a0fa |
+| T3 | S2,S3 | inline: `power_policy.h` puro + test, paso del lazo por estado del vidrio | 3f4a0fa |
+| T4 | S2 | inline: transposición del panel por tiles + test diferencial + `-O2` | c021377 |
+| T5 | S2,S3 | inline: modem sleep con `wifips` y campo `ps=` en `temp` | 3f4a0fa |
+| T6 | S2 | inline: IMU a ODR bajo y LED que no repinta el mismo color | 3f4a0fa |
+| T7 | S2 | inline: cadencia de dibujo por etapa de sueño (puro + test) | 3f4a0fa |
+| T8 | S1,S3 | hardware: flash autorizado, `buddydraw`/`temp` antes y después | 3f4a0fa (medición), pendiente de repetir sobre 5dbaba1 |
 
 ## Log
 

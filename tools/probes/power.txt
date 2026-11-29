@@ -1,6 +1,6 @@
 # Consumo y calor en reposo.
 #
-# Se corre con la placa como la deja el dueño (pantalla SOFIA, bridge quieto,
+# Se corre con la placa como la deja el dueno (pantalla SOFIA, bridge quieto,
 # musica como este) y se compara `temp` y `buddydraw` antes y despues del cambio.
 # El calor no se mide aca: el sensor interno cuelga la placa con el WiFi arriba.
 boot 4
@@ -16,8 +16,11 @@ temp
 wifips off
 temp
 #
-# Rama oscura (CPU a 80 MHz y lazo de 50 ms), sin comando de consola:
-#   1. En el panel, "Tiempo de apagado" = 30 s y SOFIA tildada.
+# Rama oscura (lazo de 50 ms), sin comando de consola:
+#   1. En el panel, "Tiempo de apagado" = 30 s y la pantalla actual tildada.
 #   2. Esperar a que el vidrio se apague (la consola imprime "pantalla apagada").
-#   3. `temp` tiene que decir cpu=80d. Un toque devuelve cpu=240d.
+#   3. `temp` tiene que decir loop=50ms. Un toque lo devuelve a loop=5ms.
 #   4. Dejar el tiempo y la mascara como estaban.
+#
+# NO se toca el reloj del CPU: setCpuFrequencyMhz con el USB vivo tiro la placa
+# del puerto serie y hubo que desenchufarla.
