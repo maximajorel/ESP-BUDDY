@@ -43,6 +43,27 @@ pida.
 | T7 | S2 | inline: cadencia de dibujo por etapa de sueño (puro + test) | 3f4a0fa |
 | T8 | S1,S3 | hardware: flash autorizado, `buddydraw`/`temp` antes y después | 3f4a0fa (medición), pendiente de repetir sobre 5dbaba1 |
 
+## Verificación pendiente
+
+Lo que falta no se puede cerrar sin la placa conectada o sin la PC en la misma
+subred que el equipo. Nada de esto se da por bueno sin el número.
+
+1. **Lazo apagado (50 ms).** Panel → "Tiempo de apagado" = 30 s, con la pantalla
+   actual tildada; esperar `pantalla apagada`; `temp` tiene que decir
+   `loop=50ms` y un toque devolverlo a `loop=5ms`. Sin panel:
+   `python tools/_dark_path_probe.py` hace exactamente eso con una sola apertura
+   del puerto (30 min, RELOJ está en la máscara).
+2. **Cadencia por etapa.** Con el bridge en línea, sin música y sin mover la
+   placa: a los 60 s `buddysleep` dice `light` y `buddydraw` da ~10 cuadros/s a
+   los 25 s; a los 180 s dice `deep` y da ~4. Sin link la cara no se duerme, así
+   que el bridge tiene que estar arriba.
+3. **Modem sleep.** Desde la PC en la subred del equipo: `ping` y panel con
+   `wifips on` y `wifips off`, y `temp` mostrando `ps=on/off`. Es el A/B que
+   quedó abierto cuando la PC cambió de red.
+4. **Temperatura afuera.** El sensor del chip no se usa (cuelga la placa). Se
+   mide con la mano o un térmico infrarrojo, comparando el mismo estado
+   (pantalla, música, minutos desde el arranque) antes y después.
+
 ## Log
 
 L1 (verbatim): "Este esp32 que tengo con el firmware actual, que es el que esta
