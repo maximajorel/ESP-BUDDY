@@ -30,9 +30,6 @@
 #include "weather.h"
 
 static ButtonFsm s_button;
-// The clock this loop is running at, so `setCpuFrequencyMhz` is called on the
-// two transitions and never per pass (power_policy.h explains the rule).
-static uint16_t s_cpuMhz = POWER_CPU_AWAKE_MHZ;
 
 static void drawSplash() {
   gfxClear(GFX_BLACK);
@@ -67,7 +64,6 @@ void setup() {
   if (!displayBegin()) {
     Serial.println("FATAL: no panel buffer");
   }
-  s_cpuMhz = (uint16_t)getCpuFrequencyMhz();
   // The mode, the lock and the stored image decide the first frame; the sensor
   // takes over from the first tick on if the owner left it in automatic.
   rotationBegin();
@@ -143,14 +139,8 @@ void loop() {
   rotationTick(now);
 
   // The glass is the honest idle signal (power_policy.h): while it is lit the
-  // core keeps the clock the FQBN boots with and the loop answers in 5 ms; once
-  // the auto-off timer has turned it dark both knobs drop. Applied before the
-  // frame so the first frame after a tap is already drawn at full speed.
-  uint16_t wantMhz = powerCpuMhz(displayIsAwake());
-  if (wantMhz != s_cpuMhz) {
-    setCpuFrequencyMhz(wantMhz);
-    s_cpuMhz = (uint16_t)getCpuFrequencyMhz();
-  }
+  // loop answers in 5 ms; once the auto-off timer has turned it dark it wakes
+  // every 50 ms, because there is no animation to feed.
 
   if (screensTick(now, s_button.holdPermille(now))) {
     displayPush(gfxBuffer());

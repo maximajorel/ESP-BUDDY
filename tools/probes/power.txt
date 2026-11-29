@@ -1,7 +1,7 @@
 # Consumo y calor en reposo.
 #
 # Se corre con la placa como la deja el dueño (pantalla SOFIA, bridge quieto,
-# musica sonando) y se compara `temp` y `buddydraw` antes y despues del cambio.
+# musica como este) y se compara `temp` y `buddydraw` antes y despues del cambio.
 # El calor no se mide aca: el sensor interno cuelga la placa con el WiFi arriba.
 boot 4
 temp
@@ -9,7 +9,15 @@ buddydraw
 buddysleep
 imu
 wifips
-wifips off
-temp
+# A/B del modem sleep: con `on` el PHY duerme entre beacons. Se cierra midiendo
+# alcance desde la PC en la misma subred que el equipo (ping y panel).
 wifips on
 temp
+wifips off
+temp
+#
+# Rama oscura (CPU a 80 MHz y lazo de 50 ms), sin comando de consola:
+#   1. En el panel, "Tiempo de apagado" = 30 s y SOFIA tildada.
+#   2. Esperar a que el vidrio se apague (la consola imprime "pantalla apagada").
+#   3. `temp` tiene que decir cpu=80d. Un toque devuelve cpu=240d.
+#   4. Dejar el tiempo y la mascara como estaban.

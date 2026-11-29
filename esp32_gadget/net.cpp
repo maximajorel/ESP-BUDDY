@@ -75,7 +75,7 @@ const char *netLastError() { return s_lastError; }
 
 // The state this module last applied, so a repeat call is free and `temp` reports
 // what the radio is actually doing instead of what was asked once at boot.
-static bool s_wifiSleep = true;
+static bool s_wifiSleep = false;
 
 void netSetWifiSleep(bool on) {
   s_wifiSleep = on;
@@ -1933,12 +1933,12 @@ void netBegin() {
 
   WiFi.persistent(false);
   WiFi.mode(WIFI_AP_STA);
-  // Modem sleep, not an always-awake radio. The station used to keep the PHY on
-  // for the whole life of the board; on a sealed S3 that is the single biggest
-  // idle heat source, and none of the consumers need low latency: the panel is
-  // a click, the bridge is a long-poll, and the music poll is every 3 s.
-  // `wifips off` (console) restores the old behaviour for an A/B measurement.
-  netSetWifiSleep(true);
+  // Modem sleep stays off by default, as it was before this change. It is the
+  // biggest radio win on paper, but the A/B could not be finished: while it was
+  // on, the host PC moved to another subnet, so the reachability failure could
+  // not be blamed on the radio. `wifips on|off` keeps the experiment one word
+  // away and `ps=` in `temp` says which behaviour is live.
+  netSetWifiSleep(false);
   // Let the core retry the station link by itself; it reacts to disconnect
   // events, which is what a router reboot looks like.
   WiFi.setAutoReconnect(true);

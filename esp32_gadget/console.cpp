@@ -238,7 +238,7 @@ static void printHelp() {
   Serial.println("  imu                        one sensor reading");
   Serial.println("  temp                       consumo y estado: CPU, heap, radios, backlight y LED (sin sensor térmico: cuelga la placa)");
   Serial.println("  ap [auto|on|off]           si el punto de acceso emite (auto: se apaga con la red de casa)");
-  Serial.println("  wifips [on|off]            modem sleep del WiFi (on: menos calor en reposo)");
+  Serial.println("  wifips [on|off]            modem sleep del WiFi (off por defecto: con on esta red no le llega el panel)");
   Serial.println("  fonttest                   glifos que resuelve el binario");
   Serial.println("  parsetest                  parser contra un JSON fijo");
   Serial.println("  arttest                    redecodifica la caratula e informa");

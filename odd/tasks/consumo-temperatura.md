@@ -74,3 +74,52 @@ L3 (decisión): la transposición y los flags de compilación no cambian un píx
 son la mitad del costo por cuadro; la radio y el sensor se bajan sin tocar el
 producto. El apagado de SOFIA y el frame rate de la cara despierta quedan como
 palanca del dueño, con números.
+
+L4 (implementado, commiteado y flasheado con autorización del dueño). Medido en
+la placa después del cambio, misma pantalla SOFIA:
+
+- `buddydraw`: `draw=40.8ms` (era 53.5, -24 % por `-O2`) y `push=33.4..43.0ms`
+  (era 42.1; la transposición por tiles sola no mostró una mejora clara, el push
+  es casi todo SPI). Total por cuadro ~74 ms contra ~96 ms: **-23 % de CPU por
+  cuadro**, que es el calor del estado en que el dueño lo dejó.
+- `temp`: `cpu=240d` con el vidrio prendido y `ps=off` (modem sleep apagado, el
+  valor de siempre).
+- Trampa encontrada y corregida: en el QMI8658 el nibble alto de CTRL2 es la
+  escala y el bajo el ODR (lo dice el driver viejo de `_legacy/esp_web_console`)
+  y el comentario de este archivo decía lo contrario. Escribir el ODR arriba
+  convirtió 4 g en 32 g: el equipo en reposo pasó de 0.98 g a 0.12 g y el `imu`
+  lo cantó. Ahora CTRL2/CTRL3 son `(escala<<4)|0x06` y `imu` vuelve a leer
+  ≈1 g con el giro en ruido.
+- El A/B de modem sleep **no se pudo cerrar**: mientras estaba en `on` la PC de
+  pruebas cambió de subred (192.168.100.x → 192.168.2.50), así que la caída de
+  alcance no se le puede atribuir a la radio. Queda `off` por defecto, con
+  `wifips on|off` para cerrarlo cuando la PC vuelva a la red del equipo.
+- La cadencia por etapa no se pudo ejercitar en vivo: el bridge estaba caído
+  (`hint=none`, `cursor=-1`), y sin link la cara no se duerme (regla existente).
+  La regla está en `buddy_sleep.h` y en `tools/buddy_sleep_test.cpp`.
+- La rama oscura (80 MHz / 50 ms) sigue sin verificar en placa: la máscara del
+  dueño es 0x49 y SOFIA no está, el temporizador es de 1800 s y el panel no era
+  alcanzable desde la PC. Receta de 30 s en `tools/probes/power.txt`.
+
+L5 (incidente y corrección de rumbo). La verificación de la rama oscura se hizo
+sin panel: `screen 0` (RELOJ está en la máscara), una sola apertura del puerto
+para no reiniciar el contador y 1830 s de espera. A los 30 minutos, en el instante
+en que la pantalla tenía que apagarse, el puerto serie murió:
+`WriteFile failed (PermissionError(13))` y después **COM5 desapareció del
+sistema** (la entrada PnP de `VID_303A` quedó en `Unknown`). Es el mismo síntoma
+que el desmayo de `temperatureRead()`: la placa deja de contestar hasta
+desenchufarla. La causa está en el único cambio que se aplicaba en ese momento:
+`setCpuFrequencyMhz(80)`. El reloj del USB Serial/JTAG sale del mismo PLL, así que
+reclocar el CPU con el USB vivo es tan mala idea como sondear el sensor térmico.
+
+Decisión: **se elimina el cambio de frecuencia de CPU** (y el comando `cpu`, y
+`power.h/.cpp`). Queda el paso del lazo (5 ms / 50 ms) y la cadencia por etapa de
+sueño, que no tocan el PLL. El costo: con el vidrio apagado el CPU sigue a 240 MHz;
+la ganancia de ese estado es no dibujar y despertar 20 veces por segundo en vez de
+200.
+
+Hallazgo que ordena el resto: mientras la cara se dibuja a 13.5 fps porque un
+cuadro cuesta 74 ms, **abaratarlo no enfría** — el lazo dibuja más cuadros hasta
+volver a saturarse (el objetivo de 20 fps se alcanza recién con el cuadro por
+debajo de 50 ms). Lo que enfría el estado prendido es bajar el frame rate o apagar
+la pantalla; lo que enfría el estado apagado es no dibujar y no sondear.
