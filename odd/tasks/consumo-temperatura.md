@@ -51,8 +51,8 @@ subred que el equipo. Nada de esto se da por bueno sin el número.
 1. **Lazo apagado (50 ms).** Panel → "Tiempo de apagado" = 30 s, con la pantalla
    actual tildada; esperar `pantalla apagada`; `temp` tiene que decir
    `loop=50ms` y un toque devolverlo a `loop=5ms`. Sin panel:
-   `python tools/_dark_path_probe.py` hace exactamente eso con una sola apertura
-   del puerto (30 min, RELOJ está en la máscara).
+   `python tools/dark_path_probe.py [COM5]` hace exactamente eso con una sola
+   apertura del puerto y lectura continua (30 min, RELOJ está en la máscara).
 2. **Cadencia por etapa.** Con el bridge en línea, sin música y sin mover la
    placa: a los 60 s `buddysleep` dice `light` y `buddydraw` da ~10 cuadros/s a
    los 25 s; a los 180 s dice `deep` y da ~4. Sin link la cara no se duerme, así
