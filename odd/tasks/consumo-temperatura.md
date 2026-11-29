@@ -48,6 +48,11 @@ pida.
 Lo que falta no se puede cerrar sin la placa conectada o sin la PC en la misma
 subred que el equipo. Nada de esto se da por bueno sin el número.
 
+0. **Lo que se puede chequear en un minuto.** `python tools/verify_power.py [COM5]`
+   abre el puerto y dice PASS/FAIL sobre los números que este trabajo tiene que
+   dejar: `loop=5ms` con el vidrio prendido, `ps=off` por defecto, el IMU en ~1 g,
+   la cara dibujando con un costo de cuadro sano, y `wifips on|off` moviendo el
+   campo. No mide calor: eso es el punto 4.
 1. **Lazo apagado (50 ms).** Panel → "Tiempo de apagado" = 30 s, con la pantalla
    actual tildada; esperar `pantalla apagada`; `temp` tiene que decir
    `loop=50ms` y un toque devolverlo a `loop=5ms`. Sin panel:
