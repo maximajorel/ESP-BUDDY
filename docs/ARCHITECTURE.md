@@ -208,10 +208,9 @@ Las palancas, en orden de impacto:
 | Palanca | Dónde | Efecto |
 |---|---|---|
 | Frame rate de la cara | `buddy_sleep.h` (`buddyDrawIntervalMs`) | 20 fps despierta, 10 cabeceando, 4 dormida |
-| Frecuencia de CPU | `power_policy.h`: 240 MHz con el vidrio prendido, 80 MHz apagado | el CPU es la mayor fuente de calor |
-| Paso del lazo | `power_policy.h`: 5 ms prendido, 50 ms apagado | 200 vs 20 pasadas por segundo |
-| Modem sleep del WiFi | `net.cpp`, comando `wifips` | sin él el PHY queda despierto toda la vida del equipo |
-| ODR del IMU | `imu.cpp` (112 Hz) | el lazo muestrea a 20 Hz; 896 Hz era gasto |
+| Paso del lazo | `power_policy.h`: 5 ms con el vidrio prendido, 50 ms apagado | 200 vs 20 pasadas por segundo |
+| Modem sleep del WiFi | `net.cpp`, comando `wifips` | apagado por defecto, como antes; el A/B quedó pendiente porque la PC cambió de subred durante la prueba |
+| ODR del IMU | `imu.cpp` | se deja como estaba: ~1 mA contra ~150 mA del equipo, y el código no se puede traducir a hertz sin la hoja de datos |
 | LED trasero | `rgb.cpp` | no se manda el mismo color dos veces |
 | Push del panel | `display_blit.h`, por tiles | la transposición no paga un fallo de PSRAM por píxel |
 
@@ -223,6 +222,12 @@ Lo que **no** decide el firmware y es palanca del dueño:
 - **Backlight y brillo del LED**: son luz y calor de la pantalla y del WS2812.
 - **Música sonando**: la cara baila y eso renueva el estímulo local en cada
   cuadro, así que no duerme. Es el producto, no un defecto.
+
+Lo que **no** se hace: cambiar el reloj del CPU en caliente. `setCpuFrequencyMhz(80)`
+en el momento en que el vidrio se apagaba tiró la placa del USB (COM5 desapareció,
+igual que con `temperatureRead()`) y hubo que desenchufarla. Por eso la reducción
+de reposo es menos cuadros y menos radio, nunca el PLL: el USB Serial/JTAG sale
+del mismo reloj.
 
 `dump`, `buddydraw` y `temp` siguen siendo la evidencia: `temp` informa `cpu=` y
 `ps=` (modem sleep), que es lo que cambió; el calor se confirma con la mano o un

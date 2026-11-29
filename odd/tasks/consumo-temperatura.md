@@ -39,7 +39,7 @@ pida.
 | T3 | S2,S3 | inline: `power_policy.h` puro + test, paso del lazo por estado del vidrio | 3f4a0fa |
 | T4 | S2 | inline: transposición del panel por tiles + test diferencial + `-O2` | c021377 |
 | T5 | S2,S3 | inline: modem sleep con `wifips` y campo `ps=` en `temp` | 3f4a0fa |
-| T6 | S2 | inline: IMU a ODR bajo y LED que no repinta el mismo color | 3f4a0fa |
+| T6 | S2 | inline: LED que no repinta el mismo color; el IMU queda en su ODR de siempre | 3f4a0fa |
 | T7 | S2 | inline: cadencia de dibujo por etapa de sueño (puro + test) | 3f4a0fa |
 | T8 | S1,S3 | hardware: flash autorizado, `buddydraw`/`temp` antes y después | 3f4a0fa (medición), pendiente de repetir sobre 5dbaba1 |
 
@@ -114,8 +114,10 @@ la placa después del cambio, misma pantalla SOFIA:
   escala y el bajo el ODR (lo dice el driver viejo de `_legacy/esp_web_console`)
   y el comentario de este archivo decía lo contrario. Escribir el ODR arriba
   convirtió 4 g en 32 g: el equipo en reposo pasó de 0.98 g a 0.12 g y el `imu`
-  lo cantó. Ahora CTRL2/CTRL3 son `(escala<<4)|0x06` y `imu` vuelve a leer
-  ≈1 g con el giro en ruido.
+  lo cantó. Queda `(escala<<4)|0x04`, el código con el que el driver ya venía
+  funcionando, y `imu` vuelve a leer ≈1 g con el giro en ruido. No se baja el ODR:
+  este repo no tiene la tabla código→hertz, el sensor son ~1 mA contra ~150 mA del
+  equipo, y prefiero no cambiar una tasa que no puedo medir.
 - El A/B de modem sleep **no se pudo cerrar**: mientras estaba en `on` la PC de
   pruebas cambió de subred (192.168.100.x → 192.168.2.50), así que la caída de
   alcance no se le puede atribuir a la radio. Queda `off` por defecto, con

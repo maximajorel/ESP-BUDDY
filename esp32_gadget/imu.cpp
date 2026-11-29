@@ -65,27 +65,34 @@ bool imuBegin() {
   writeReg(REG_CTRL7, 0x43);
   writeReg(REG_CTRL6, 0x00);
 
-// CTRL2/CTRL3: accelerometer and gyro ODR ~112 Hz. The loop reads the sensors at
-// 20 Hz (a face frame) and the rotation policy at ROT_SAMPLE_MS, so 896 Hz bought
-// nothing and kept the sensor's charge pump at full tilt for the whole life of
-// the board. 112 Hz is still five samples per frame, which is what keeps a shake
-// from being missed.
-#define IMU_ODR_112HZ 0x05
+// Register layout, and the trap that proved it: the high nibble is the full
+// scale and the low nibble is the ODR. The comment here used to claim the other
+// way round, and writing the ODR into the high nibble turned 4 g into 32 g —
+// the board at rest then reported 0.12 g instead of 1 g. The legacy driver in
+// `_legacy/esp_web_console/imu.cpp` states the same split.
+#define IMU_FS_4G 0x01
+// ODR code, not hertz: the low nibble is a code and this repo has no
+// code-to-rate table, so no hertz are claimed here. `_legacy/esp_web_console`
+// says 0 is the fastest setting, which makes 0x04 (what the driver shipped with)
+// something slower than the maximum — how much slower was never measured. The
+// sensor is ~1 mA against a board that idles above 150 mA, so it was left at the
+// shipped code instead of trading an unverifiable rate for a rounding error.
+#define IMU_ODR_LOW 0x04
 
-  // CTRL2: accelerometer ODR 112 Hz, full scale 4 g.
-  writeReg(REG_CTRL2, (uint8_t)((IMU_ODR_112HZ << 4) | 0x04));
+  // CTRL2: accelerometer, 4 g full scale, low ODR.
+  writeReg(REG_CTRL2, (uint8_t)((IMU_FS_4G << 4) | IMU_ODR_LOW));
 
-  // CTRL3: gyro ODR 112 Hz, full scale set by the GFS bits. Bits 6:4 hold the
-  // scale: 010 = 64 dps, 011 = 128, 100 = 256, 101 = 512. The driver reports
+  // CTRL3: gyro at the same ODR, full scale set by the GFS bits. Bits 6:4 hold
+  // the scale: 010 = 64 dps, 011 = 128, 100 = 256, 101 = 512. The driver reports
   // IMU_GYRO_FS_DPS so the two cannot drift apart.
   if (IMU_GYRO_FS_DPS <= 64.0f) {
-    writeReg(REG_CTRL3, (uint8_t)((0x02 << 4) | IMU_ODR_112HZ));
+    writeReg(REG_CTRL3, (uint8_t)((0x02 << 4) | IMU_ODR_LOW));
   } else if (IMU_GYRO_FS_DPS <= 128.0f) {
-    writeReg(REG_CTRL3, (uint8_t)((0x03 << 4) | IMU_ODR_112HZ));
+    writeReg(REG_CTRL3, (uint8_t)((0x03 << 4) | IMU_ODR_LOW));
   } else if (IMU_GYRO_FS_DPS <= 256.0f) {
-    writeReg(REG_CTRL3, (uint8_t)((0x04 << 4) | IMU_ODR_112HZ));
+    writeReg(REG_CTRL3, (uint8_t)((0x04 << 4) | IMU_ODR_LOW));
   } else {
-    writeReg(REG_CTRL3, (uint8_t)((0x05 << 4) | IMU_ODR_112HZ));
+    writeReg(REG_CTRL3, (uint8_t)((0x05 << 4) | IMU_ODR_LOW));
   }
 
   // CTRL5: accelerometer low-pass filter on, mode 0.
