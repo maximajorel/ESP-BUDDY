@@ -439,7 +439,7 @@ static void handleCommand(char *line) {
     ScreenTimeout t = settingsGetScreenTimeout();
     if (argc > 1) {
       int sec = atoi(argv[1]);
-      if (sec < 0 || sec > (int)SCREEN_SLEEP_MAX_SEC) {
+      if (!screenSleepSecondsValid(sec)) {
         Serial.printf("uso: sleeptimer [0-%u]  (0 = nunca)\n",
                       (unsigned)SCREEN_SLEEP_MAX_SEC);
         return;

@@ -61,6 +61,17 @@ int main() {
   check("ahead across the wrap is not due",
         screenSleepDue(0xFFFFFFFEu, 0x00000002u, 1), false);
 
+  // The console and the panel write the same stored number, so they have to
+  // reject and accept the same values. One predicate, one ladder.
+  printf("-- the timeout range is validated in one place\n");
+  check("0 is 'never'", screenSleepSecondsValid(0), true);
+  check("a short test timer is valid", screenSleepSecondsValid(15), true);
+  check("the ceiling is valid", screenSleepSecondsValid((int)SCREEN_SLEEP_MAX_SEC),
+        true);
+  check("one past the ceiling is not",
+        screenSleepSecondsValid((int)SCREEN_SLEEP_MAX_SEC + 1), false);
+  check("a negative value is not", screenSleepSecondsValid(-1), false);
+
   printf("\n%s (%d failures)\n", g_failures == 0 ? "PASSED" : "FAILED",
          g_failures);
   return g_failures == 0 ? 0 : 1;

@@ -191,13 +191,16 @@ ScreenTimeout settingsGetScreenTimeout() {
   ScreenTimeout t;
   t.seconds = s_prefs.getUShort("slpSec", SCREEN_TIMEOUT_DEFAULT_SEC);
   t.mask = s_prefs.getUChar("slpMask", SCREEN_TIMEOUT_DEFAULT_MASK);
-  if (t.seconds > SCREEN_SLEEP_MAX_SEC) t.seconds = SCREEN_TIMEOUT_DEFAULT_SEC;
+  if (!screenSleepSecondsValid((int)t.seconds)) {
+    t.seconds = SCREEN_TIMEOUT_DEFAULT_SEC;
+  }
   return t;
 }
 
 void settingsSetScreenTimeout(const ScreenTimeout &t) {
-  uint16_t seconds = t.seconds > SCREEN_SLEEP_MAX_SEC ? SCREEN_SLEEP_MAX_SEC
-                                                      : t.seconds;
+  uint16_t seconds = screenSleepSecondsValid((int)t.seconds)
+                         ? t.seconds
+                         : (uint16_t)SCREEN_SLEEP_MAX_SEC;
   s_prefs.putUShort("slpSec", seconds);
   s_prefs.putUChar("slpMask", t.mask);
 }

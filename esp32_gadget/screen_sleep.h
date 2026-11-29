@@ -11,6 +11,13 @@
 // Longest selectable timeout, in seconds (one hour).
 #define SCREEN_SLEEP_MAX_SEC 3600u
 
+// The only accepted range for the timeout, in one place: `0` means "never" and
+// the ceiling is one hour. The web panel and the console write the same stored
+// number, so validating it twice by hand is how they drift apart.
+static inline bool screenSleepSecondsValid(int seconds) {
+  return seconds >= 0 && seconds <= (int)SCREEN_SLEEP_MAX_SEC;
+}
+
 // A mask bit per screen id; ids past the first eight cannot be included.
 static inline bool screenSleepIncluded(uint8_t mask, uint8_t screen) {
   return screen < 8 && ((mask >> screen) & 1u) != 0;
