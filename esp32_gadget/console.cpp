@@ -19,6 +19,7 @@
 #include "net_ap_policy.h"
 #include "power_policy.h"
 #include "rgb.h"
+#include "screen_sleep.h"
 #include "rotation.h"
 #include "buddy_phase.h"
 #include "calendar.h"
@@ -240,6 +241,7 @@ static void printHelp() {
   Serial.println("  imu                        one sensor reading");
   Serial.println("  temp                       consumo y estado: CPU, heap, radios, backlight y LED (sin sensor térmico: cuelga la placa)");
   Serial.println("  ap [auto|on|off]           si el punto de acceso emite (auto: se apaga con la red de casa)");
+  Serial.println("  sleeptimer [0-3600]        segundos para que se apague la pantalla (0 = nunca); no cambia que pantallas");
   Serial.println("  wifips [on|off]            modem sleep del WiFi (off por defecto: con on esta red no le llega el panel)");
   Serial.println("  fonttest                   glifos que resuelve el binario");
   Serial.println("  parsetest                  parser contra un JSON fijo");
@@ -428,6 +430,25 @@ static void handleCommand(char *line) {
     Serial.printf("ap modo %s  activo=%s  http://%s  clients=%u\n",
                   netApModeName(netApMode()), st.apActive ? "si" : "no",
                   NET_AP_IP, (unsigned)st.apClients);
+    return;
+  }
+  if (!strcmp(argv[0], "sleeptimer")) {
+    // El apagado automatico es la palanca de calor mas grande y probarlo desde el
+    // panel exige red: aca se cambia el mismo numero, con la misma validacion y
+    // sin tocar la mascara de pantallas.
+    ScreenTimeout t = settingsGetScreenTimeout();
+    if (argc > 1) {
+      int sec = atoi(argv[1]);
+      if (sec < 0 || sec > (int)SCREEN_SLEEP_MAX_SEC) {
+        Serial.printf("uso: sleeptimer [0-%u]  (0 = nunca)\n",
+                      (unsigned)SCREEN_SLEEP_MAX_SEC);
+        return;
+      }
+      t.seconds = (uint16_t)sec;
+      settingsSetScreenTimeout(t);
+    }
+    Serial.printf("apagado en %us  mascara 0x%02X\n", (unsigned)t.seconds,
+                  (unsigned)t.mask);
     return;
   }
   if (!strcmp(argv[0], "wifips")) {

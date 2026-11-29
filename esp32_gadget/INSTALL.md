@@ -649,6 +649,7 @@ panel web. Abrí el monitor serie a **115200** baudios y escribí `help`.
 |---|---|
 | `status` | Estado completo: pantalla, orientación, WiFi, hora, ejes del juego, récords, memoria. |
 | `temp` | Consumo y estado: frecuencia de CPU, heap, estado de las dos radios, modem sleep (`ps=`), backlight y nivel del LED. **No** lee el sensor térmico del chip: en el S3 comparte hardware con el PHY del WiFi y sondearlo con la radio arriba colgó la placa hasta tener que desenchufarla. |
+| `sleeptimer` | Segundos del apagado automático (0 = nunca); sin argumento informa segundos y máscara. Cambia el mismo número que el panel y no toca qué pantallas se apagan. Sirve para probar la rama de ahorro en 30 s en vez de media hora. |
 | `wifips` | Modem sleep del WiFi: `off` por defecto (el PHY siempre despierto, como antes) u `on` para probar menos calor en reposo. El A/B quedó pendiente de cerrar: mientras estaba en `on`, la PC cambió de subred y la caída de alcance no se pudo atribuir a la radio. Sin argumento informa el estado. |
 | `ap` | Cómo está el punto de acceso: modo (`auto`, `on`, `off`), si está emitiendo y cuántos clientes tiene. |
 | `ap auto\|on\|off` | `auto` es la regla de fábrica (el AP se apaga cuando el WiFi de casa lleva 30 s conectado y vuelve si se cae); `on` lo levanta ahora; `off` lo silencia. No se guarda: al reiniciar vuelve a `auto`. |

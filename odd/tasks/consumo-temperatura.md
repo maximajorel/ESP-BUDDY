@@ -53,11 +53,11 @@ subred que el equipo. Nada de esto se da por bueno sin el número.
    dejar: `loop=5ms` con el vidrio prendido, `ps=off` por defecto, el IMU en ~1 g,
    la cara dibujando con un costo de cuadro sano, y `wifips on|off` moviendo el
    campo. No mide calor: eso es el punto 4.
-1. **Lazo apagado (50 ms).** Panel → "Tiempo de apagado" = 30 s, con la pantalla
-   actual tildada; esperar `pantalla apagada`; `temp` tiene que decir
-   `loop=50ms` y un toque devolverlo a `loop=5ms`. Sin panel:
-   `python tools/dark_path_probe.py [COM5]` hace exactamente eso con una sola
-   apertura del puerto y lectura continua (30 min, RELOJ está en la máscara).
+1. **Lazo apagado (50 ms).** `python tools/dark_path_probe.py [COM5]` lo hace
+   todo en un minuto: pone `sleeptimer 15` (el mismo número que escribe el
+   panel), espera `pantalla apagada`, exige `loop=50ms`, toca para despertar,
+   exige `loop=5ms` y devuelve el temporizador a 1800 s. RELOJ está en la
+   máscara guardada, así que no hace falta el panel ni la red.
 2. **Cadencia por etapa.** Con el bridge en línea, sin música y sin mover la
    placa: a los 60 s `buddysleep` dice `light` y `buddydraw` da ~10 cuadros/s a
    los 25 s; a los 180 s dice `deep` y da ~4. Sin link la cara no se duerme, así
