@@ -41,30 +41,33 @@ pida.
 | T5 | S2,S3 | inline: modem sleep con `wifips` y campo `ps=` en `temp` | 3f4a0fa |
 | T6 | S2 | inline: LED que no repinta el mismo color; el IMU queda en su ODR de siempre | 3f4a0fa |
 | T7 | S2 | inline: cadencia de dibujo por etapa de sueño (puro + test) | 3f4a0fa |
-| T8 | S1,S3 | hardware: flash autorizado, `buddydraw`/`temp` antes y después | 3f4a0fa (medición), pendiente de repetir sobre 5dbaba1 |
+| T8 | S1,S3 | hardware: flash autorizado, `buddydraw`/`temp` antes y después | 3f4a0fa (medición) + L6 (`verify_power` y `dark_path`) |
 
 ## Verificación pendiente
 
 Lo que falta no se puede cerrar sin la placa conectada o sin la PC en la misma
 subred que el equipo. Nada de esto se da por bueno sin el número.
 
-0. **Lo que se puede chequear en un minuto.** `python tools/verify_power.py [COM5]`
+0. **Lo que se puede chequear en un minuto.** ~~Pendiente~~ **Verificado el
+   2026-11-29** (ver L6): `PASSED`, 0 fallas.
+   `python tools/verify_power.py [COM5]`
    abre el puerto y dice PASS/FAIL sobre los números que este trabajo tiene que
    dejar: `loop=5ms` con el vidrio prendido, `ps=off` por defecto, el IMU en ~1 g,
    la cara dibujando con un costo de cuadro sano, y `wifips on|off` moviendo el
    campo. No mide calor: eso es el punto 4.
-1. **Lazo apagado (50 ms).** `python tools/dark_path_probe.py [COM5]` lo hace
-   todo en un minuto: pone `sleeptimer 15` (el mismo número que escribe el
-   panel), espera `pantalla apagada`, exige `loop=50ms`, toca para despertar,
-   exige `loop=5ms` y devuelve el temporizador a 1800 s. RELOJ está en la
-   máscara guardada, así que no hace falta el panel ni la red.
+1. **Lazo apagado (50 ms).** ~~Pendiente~~ **Verificado el 2026-11-29** con
+   `tools/dark_path_probe.py COM5` (ver L6): `pantalla apagada` a los 15.6 s,
+   `loop=50ms` con el vidrio oscuro, `loop=5ms` después de un toque y el
+   temporizador devuelto a 1800 s.
 2. **Cadencia por etapa.** Con el bridge en línea, sin música y sin mover la
    placa: a los 60 s `buddysleep` dice `light` y `buddydraw` da ~10 cuadros/s a
    los 25 s; a los 180 s dice `deep` y da ~4. Sin link la cara no se duerme, así
    que el bridge tiene que estar arriba.
 3. **Modem sleep.** Desde la PC en la subred del equipo: `ping` y panel con
    `wifips on` y `wifips off`, y `temp` mostrando `ps=on/off`. Es el A/B que
-   quedó abierto cuando la PC cambió de red.
+   quedó abierto cuando la PC cambió de red. Ojo: el 2026-11-29 el enlace del
+   equipo estaba en -93/-95 dBm y con un `disconnect reason 15`, así que primero
+   hay que tener un link sano; con ese RSSI la prueba no dice nada.
 4. **Temperatura afuera.** El sensor del chip no se usa (cuelga la placa). Se
    mide con la mano o un térmico infrarrojo, comparando el mismo estado
    (pantalla, música, minutos desde el arranque) antes y después.
@@ -128,6 +131,21 @@ la placa después del cambio, misma pantalla SOFIA:
 - La rama oscura (80 MHz / 50 ms) sigue sin verificar en placa: la máscara del
   dueño es 0x49 y SOFIA no está, el temporizador es de 1800 s y el panel no era
   alcanzable desde la PC. Receta de 30 s en `tools/probes/power.txt`.
+
+L6 (verificación en placa, 2026-11-29 21:20, COM5, firmware sin reclock):
+
+- `tools/verify_power.py COM5` → **PASSED (0 fallas)**: `temp` con `ps=off` y
+  `loop=5ms`, `imu` en 1.02 g, `buddydraw` con 310 cuadros en 27 s = **11.5 fps**
+  y **78.7 ms por cuadro**, y `wifips on|off` moviendo el campo.
+- `tools/dark_path_probe.py COM5` → **PASSED (0 fallas)**:
+  `sleep: 15624ms idle >= 15s, pantalla 0, mascara 0x49` → `pantalla apagada` →
+  `temp ... loop=50ms` → un `press` → `pantalla encendida` + `loop=5ms`, y el
+  temporizador vuelve a 1800 s. La rama de ahorro con el vidrio apagado existe y
+  no toca el PLL.
+- El enlace del equipo quedó flojo (-93/-95 dBm y un `disconnect reason 15`), así
+  que las tres pruebas que necesitan red — cadencia por etapa (necesita bridge),
+  A/B de `wifips` y panel con `-O2` — no se pueden medir ahora. El bloqueo es el
+  WiFi del equipo, no la PC.
 
 L5 (incidente y corrección de rumbo). La verificación de la rama oscura se hizo
 sin panel: `screen 0` (RELOJ está en la máscara), una sola apertura del puerto
