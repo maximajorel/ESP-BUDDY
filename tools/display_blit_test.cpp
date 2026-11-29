@@ -113,7 +113,7 @@ int main() {
     }
   }
   std::vector<uint16_t> a((size_t)PANEL_W * PANEL_H), b((size_t)PANEL_W * PANEL_H),
-      c((size_t)PANEL_W * PANEL_H);
+      c((size_t)PANEL_W * PANEL_H), d((size_t)PANEL_W * PANEL_H);
 
   const int orientations[] = {BLIT_ORIENT_CW, BLIT_ORIENT_CCW, BLIT_ORIENT_MIRROR,
                               BLIT_ORIENT_MIRROR2, 99};
@@ -130,6 +130,42 @@ int main() {
     check(label, memcmp(a.data(), b.data(), a.size() * sizeof(uint16_t)) == 0);
     snprintf(label, sizeof(label), "orientation %d: displayBlitTarget agrees", o);
     check(label, memcmp(a.data(), c.data(), a.size() * sizeof(uint16_t)) == 0);
+    // The tiled run is what displayPush calls now. It must produce the same
+    // image as the per-pixel oracle for every orientation, including the
+    // partial tile at the end of each axis (320 and 172 are not multiples of
+    // the tile size), or the split of the loop is just a new way to shear.
+    std::fill(d.begin(), d.end(), 0x5A5A);
+    displayBlitRun(fb.data(), d.data(), o, W, H, PANEL_W);
+    snprintf(label, sizeof(label), "orientation %d: the tiled run is the same image", o);
+    check(label, memcmp(a.data(), d.data(), a.size() * sizeof(uint16_t)) == 0);
+  }
+
+  // A geometry that is not a multiple of the tile in either axis, so the edge
+  // handling is exercised on its own instead of riding on 320x172.
+  {
+    const int w = 20, h = 7, stride = 7;
+    std::vector<uint16_t> smallFb((size_t)w * h), want((size_t)w * stride),
+        got((size_t)w * stride);
+    for (int y = 0; y < h; y++) {
+      for (int x = 0; x < w; x++) {
+        smallFb[(size_t)y * w + x] = (uint16_t)(y * 100 + x);
+      }
+    }
+    for (int o = 0; o < 4; o++) {
+      std::fill(want.begin(), want.end(), 0);
+      std::fill(got.begin(), got.end(), 0x5A5A);
+      for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+          int px = 0, py = 0;
+          displayBlitTarget(o, x, y, w, stride, &px, &py);
+          want[(size_t)py * stride + px] = smallFb[(size_t)y * w + x];
+        }
+      }
+      displayBlitRun(smallFb.data(), got.data(), o, w, h, stride);
+      char label[64];
+      snprintf(label, sizeof(label), "small geometry: orientation %d matches", o);
+      check(label, memcmp(want.data(), got.data(), want.size() * sizeof(uint16_t)) == 0);
+    }
   }
 
   // The corner that proves the mapping is not accidental: with CW the framebuffer

@@ -203,46 +203,16 @@ void displayPush(const uint16_t *fb) {
   // first, so the swap happens here; doing it during the transpose costs
   // nothing extra.
   //
-  // One loop per orientation instead of a `switch` inside the 55 040-pixel loop:
-  // that branch is the difference between affording a higher frame rate and not.
-  // The mapping itself is pinned on the host by `tools/display_blit_test.cpp`.
   // The panel takes the low byte first on this unit (proven with the three bars:
   // a red 0xF800 arrived as 0x00F8, blue), so the host-order value is kept and
   // the little-endian bytes go out as low, high.
+  //
+  // The mapping lives in display_blit.h, tiled so the 55 040-pixel transpose does
+  // not pay one PSRAM miss per write, and is pinned on the host by
+  // `tools/display_blit_test.cpp`. A wrong mapping shears the whole image and the
+  // panel has no MISO to read it back.
   uint32_t t0 = micros();
-  switch (s_orientation) {
-    case ORIENT_MIRROR:
-      for (int y = 0; y < DISPLAY_H; y++) {
-        const uint16_t *src = fb + (size_t)y * DISPLAY_W;
-        for (int x = 0; x < DISPLAY_W; x++) s_panel[x * PANEL_W + y] = src[x];
-      }
-      break;
-    case ORIENT_CCW:
-      for (int y = 0; y < DISPLAY_H; y++) {
-        const uint16_t *src = fb + (size_t)y * DISPLAY_W;
-        for (int x = 0; x < DISPLAY_W; x++) {
-          s_panel[(DISPLAY_W - 1 - x) * PANEL_W + y] = src[x];
-        }
-      }
-      break;
-    case ORIENT_MIRROR2:
-      for (int y = 0; y < DISPLAY_H; y++) {
-        const uint16_t *src = fb + (size_t)y * DISPLAY_W;
-        for (int x = 0; x < DISPLAY_W; x++) {
-          s_panel[(DISPLAY_W - 1 - x) * PANEL_W + (PANEL_W - 1 - y)] = src[x];
-        }
-      }
-      break;
-    case ORIENT_CW:
-    default:
-      for (int y = 0; y < DISPLAY_H; y++) {
-        const uint16_t *src = fb + (size_t)y * DISPLAY_W;
-        for (int x = 0; x < DISPLAY_W; x++) {
-          s_panel[x * PANEL_W + (PANEL_W - 1 - y)] = src[x];
-        }
-      }
-      break;
-  }
+  displayBlitRun(fb, s_panel, s_orientation, DISPLAY_W, DISPLAY_H, PANEL_W);
 
   // Full-frame window. With MADCTL 0x00 the column address is the panel's 172
   // source lines, centred by a 34-column offset, and the row address is its 320

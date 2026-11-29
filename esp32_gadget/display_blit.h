@@ -46,3 +46,57 @@ static inline void displayBlitTarget(int orientation, int x, int y, int w,
   if (px) *px = outX;
   if (py) *py = outY;
 }
+
+// The whole frame, in cache-friendly tiles.
+//
+// The mapping is the one above, and the previous loop walked it row by row: for
+// a fixed y the destination jumped by a full panel column (172 entries) for each
+// of the 320 source pixels, so almost every write landed on a different PSRAM
+// line. A tile keeps both sides inside a handful of lines — the source row is
+// contiguous, and for a fixed x the destination advances along y — which is the
+// difference between a transpose that costs ~30 ms per frame and one that costs
+// a fraction of it. Pinned against a per-pixel oracle for every orientation and
+// for a geometry that is not a multiple of the tile.
+static inline void displayBlitRun(const uint16_t *fb, uint16_t *panel,
+                                  int orientation, int w, int h, int panelW) {
+  const int kTile = 16;
+  for (int ty = 0; ty < h; ty += kTile) {
+    const int yEnd = (ty + kTile < h) ? ty + kTile : h;
+    for (int tx = 0; tx < w; tx += kTile) {
+      const int xEnd = (tx + kTile < w) ? tx + kTile : w;
+      switch (orientation) {
+        case BLIT_ORIENT_MIRROR:
+          for (int y = ty; y < yEnd; y++) {
+            const uint16_t *src = fb + (size_t)y * w;
+            for (int x = tx; x < xEnd; x++) panel[x * panelW + y] = src[x];
+          }
+          break;
+        case BLIT_ORIENT_CCW:
+          for (int y = ty; y < yEnd; y++) {
+            const uint16_t *src = fb + (size_t)y * w;
+            for (int x = tx; x < xEnd; x++) {
+              panel[(w - 1 - x) * panelW + y] = src[x];
+            }
+          }
+          break;
+        case BLIT_ORIENT_MIRROR2:
+          for (int y = ty; y < yEnd; y++) {
+            const uint16_t *src = fb + (size_t)y * w;
+            for (int x = tx; x < xEnd; x++) {
+              panel[(w - 1 - x) * panelW + (panelW - 1 - y)] = src[x];
+            }
+          }
+          break;
+        case BLIT_ORIENT_CW:
+        default:
+          for (int y = ty; y < yEnd; y++) {
+            const uint16_t *src = fb + (size_t)y * w;
+            for (int x = tx; x < xEnd; x++) {
+              panel[x * panelW + (panelW - 1 - y)] = src[x];
+            }
+          }
+          break;
+      }
+    }
+  }
+}
