@@ -73,6 +73,17 @@ static AdminThrottle s_throttle;
 const NetStatus &netStatus() { return s_status; }
 const char *netLastError() { return s_lastError; }
 
+// The state this module last applied, so a repeat call is free and `temp` reports
+// what the radio is actually doing instead of what was asked once at boot.
+static bool s_wifiSleep = true;
+
+void netSetWifiSleep(bool on) {
+  s_wifiSleep = on;
+  WiFi.setSleep(on);
+}
+
+bool netWifiSleep() { return s_wifiSleep; }
+
 static void setError(const char *text) {
   snprintf(s_lastError, sizeof(s_lastError), "%s", text ? text : "");
 }
@@ -1922,7 +1933,12 @@ void netBegin() {
 
   WiFi.persistent(false);
   WiFi.mode(WIFI_AP_STA);
-  WiFi.setSleep(false);
+  // Modem sleep, not an always-awake radio. The station used to keep the PHY on
+  // for the whole life of the board; on a sealed S3 that is the single biggest
+  // idle heat source, and none of the consumers need low latency: the panel is
+  // a click, the bridge is a long-poll, and the music poll is every 3 s.
+  // `wifips off` (console) restores the old behaviour for an A/B measurement.
+  netSetWifiSleep(true);
   // Let the core retry the station link by itself; it reacts to disconnect
   // events, which is what a router reboot looks like.
   WiFi.setAutoReconnect(true);

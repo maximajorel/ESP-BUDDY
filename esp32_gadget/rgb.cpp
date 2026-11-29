@@ -70,6 +70,17 @@ static void show(uint8_t r, uint8_t g, uint8_t b) {
   r = (uint8_t)((uint16_t)r * s_level / 255);
   g = (uint8_t)((uint16_t)g * s_level / 255);
   b = (uint8_t)((uint16_t)b * s_level / 255);
+  // A WS2812 write is a bit-banged-looking RMT transaction that costs time and
+  // interrupts on every pass of the loop. The bead sits on one colour for most of
+  // the day, so the same RGB is not sent twice: the loop used to re-send it a
+  // thousand times a second for nothing.
+  static uint8_t lastR = 0, lastG = 0, lastB = 0;
+  static bool have = false;
+  if (have && r == lastR && g == lastG && b == lastB) return;
+  have = true;
+  lastR = r;
+  lastG = g;
+  lastB = b;
   s_pixel.setPixelColor(0, r, g, b);
   s_pixel.show();
 }

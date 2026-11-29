@@ -1,0 +1,15 @@
+# Consumo y calor en reposo.
+#
+# Se corre con la placa como la deja el dueño (pantalla SOFIA, bridge quieto,
+# musica sonando) y se compara `temp` y `buddydraw` antes y despues del cambio.
+# El calor no se mide aca: el sensor interno cuelga la placa con el WiFi arriba.
+boot 4
+temp
+buddydraw
+buddysleep
+imu
+wifips
+wifips off
+temp
+wifips on
+temp

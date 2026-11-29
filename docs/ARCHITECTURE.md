@@ -191,6 +191,43 @@ Regla: un valor nuevo va a su propia clave cuando el blob `cfg` ya está en uso,
 porque el blob se migra por tamaño y agregarle campos obliga a versionarlo. Un
 valor que otro módulo escribe no se duplica en `Settings`.
 
+## Consumo y calor
+
+El equipo vive en una caja cerrada y el sensor térmico interno del S3 **no se
+puede usar**: `temperatureRead()` comparte hardware con el PHY del WiFi y cuelga
+la placa (ver la nota en `console.cpp`). El calor se mide desde afuera; el
+diagnóstico honesto es la consola.
+
+Foto medida en reposo (SOFIA encendida, el bridge de Hermes quieto hacía 2 h,
+música sonando): `buddydraw` daba `draw=53.5ms push=42.1ms` por cuadro, o sea
+~96 ms de CPU por cuadro. El lazo estaba saturado y ese es el calor del
+procesador: no depende de que Hermes esté hablando.
+
+Las palancas, en orden de impacto:
+
+| Palanca | Dónde | Efecto |
+|---|---|---|
+| Frame rate de la cara | `buddy_sleep.h` (`buddyDrawIntervalMs`) | 20 fps despierta, 10 cabeceando, 4 dormida |
+| Frecuencia de CPU | `power_policy.h`: 240 MHz con el vidrio prendido, 80 MHz apagado | el CPU es la mayor fuente de calor |
+| Paso del lazo | `power_policy.h`: 5 ms prendido, 50 ms apagado | 200 vs 20 pasadas por segundo |
+| Modem sleep del WiFi | `net.cpp`, comando `wifips` | sin él el PHY queda despierto toda la vida del equipo |
+| ODR del IMU | `imu.cpp` (112 Hz) | el lazo muestrea a 20 Hz; 896 Hz era gasto |
+| LED trasero | `rgb.cpp` | no se manda el mismo color dos veces |
+| Push del panel | `display_blit.h`, por tiles | la transposición no paga un fallo de PSRAM por píxel |
+
+Lo que **no** decide el firmware y es palanca del dueño:
+
+- **SOFIA en el apagado automático.** La máscara guardada (0x49) incluye reloj,
+  red y config, no SOFIA: el vidrio queda prendido para siempre. Esa tilde en el
+  panel es la reducción más grande que queda.
+- **Backlight y brillo del LED**: son luz y calor de la pantalla y del WS2812.
+- **Música sonando**: la cara baila y eso renueva el estímulo local en cada
+  cuadro, así que no duerme. Es el producto, no un defecto.
+
+`dump`, `buddydraw` y `temp` siguen siendo la evidencia: `temp` informa `cpu=` y
+`ps=` (modem sleep), que es lo que cambió; el calor se confirma con la mano o un
+térmico infrarrojo, no con el sensor del chip.
+
 ## Convenciones
 
 - **Un archivo, una responsabilidad.** Si un archivo necesita dos títulos para

@@ -19,6 +19,7 @@
 #include "gfx.h"
 #include "imu.h"
 #include "net.h"
+#include "power_policy.h"
 #include "rgb.h"
 #include "rotation.h"
 #include "screen_buddy.h"
@@ -29,6 +30,9 @@
 #include "weather.h"
 
 static ButtonFsm s_button;
+// The clock this loop is running at, so `setCpuFrequencyMhz` is called on the
+// two transitions and never per pass (power_policy.h explains the rule).
+static uint16_t s_cpuMhz = POWER_CPU_AWAKE_MHZ;
 
 static void drawSplash() {
   gfxClear(GFX_BLACK);
@@ -63,6 +67,7 @@ void setup() {
   if (!displayBegin()) {
     Serial.println("FATAL: no panel buffer");
   }
+  s_cpuMhz = (uint16_t)getCpuFrequencyMhz();
   // The mode, the lock and the stored image decide the first frame; the sensor
   // takes over from the first tick on if the owner left it in automatic.
   rotationBegin();
@@ -137,13 +142,23 @@ void loop() {
   // the sensor land in the same frame.
   rotationTick(now);
 
+  // The glass is the honest idle signal (power_policy.h): while it is lit the
+  // core keeps the clock the FQBN boots with and the loop answers in 5 ms; once
+  // the auto-off timer has turned it dark both knobs drop. Applied before the
+  // frame so the first frame after a tap is already drawn at full speed.
+  uint16_t wantMhz = powerCpuMhz(displayIsAwake());
+  if (wantMhz != s_cpuMhz) {
+    setCpuFrequencyMhz(wantMhz);
+    s_cpuMhz = (uint16_t)getCpuFrequencyMhz();
+  }
+
   if (screensTick(now, s_button.holdPermille(now))) {
     displayPush(gfxBuffer());
   }
 
-  // One millisecond of sleep per pass. This loop has no blocking call of its
-  // own, so without this the task spins at 240 MHz for the whole life of the
-  // board and the idle task never runs; 1 ms is far below what the button, the
-  // sensor or a 20 fps face need, and it hands the core back between frames.
-  vTaskDelay(1);
+  // Hand the core back between passes. Four times finer than a face frame while
+  // the glass is lit, and a request's worth of patience while it is dark: this
+  // loop has no blocking call of its own, so without the delay the task spins at
+  // the full clock for the whole life of the board and the idle task never runs.
+  vTaskDelay(pdMS_TO_TICKS(powerLoopDelayMs(displayIsAwake())));
 }

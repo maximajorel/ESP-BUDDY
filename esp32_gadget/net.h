@@ -47,6 +47,14 @@ void netLoop();
 
 const NetStatus &netStatus();
 
+// Modem sleep for the station link. On by default: an always-awake PHY is the
+// biggest source of idle heat on a sealed board, and every consumer of this link
+// (panel, bridge long-poll, music poll) tolerates one DTIM of latency. The
+// console's `wifips` flips it without a recompile when the owner wants the old
+// behaviour back.
+void netSetWifiSleep(bool on);
+bool netWifiSleep();
+
 // Applies the configured UTC offset and (re)starts SNTP.
 void netApplyTimeZone();
 

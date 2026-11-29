@@ -49,10 +49,12 @@
 // handshake over https spends stack in mbedtls, and 8 KB was sized for plain
 // HTTP on the LAN.
 #define BUDDY_TASK_STACK 12288
-// 20 fps: the eased pose covers a channel in a few frames, so the motion reads
-// as continuous instead of a slideshow. The SPI push fits comfortably at this
-// rate; the poller and the button stay in their own contexts.
-#define BUDDY_FRAME_MS 50
+// 20 fps while the face is awake: the eased pose covers a channel in a few
+// frames, so the motion reads as continuous instead of a slideshow. That budget
+// is also the heat budget, so the cadence follows the sleep ladder
+// (`buddy_sleep.h`): a dozing face is drawn slower and a sleeping one slower
+// still, because nobody is watching an eye that is already shut.
+#define BUDDY_FRAME_MS BUDDY_DRAW_AWAKE_MS
 
 struct BuddySnapshot {
   BuddyState state = BUDDY_UNCONFIGURED;
@@ -165,6 +167,10 @@ static uint32_t s_drawTotalUs = 0;
 static uint32_t s_drawMaxUs = 0;
 static uint32_t s_drawCount = 0;
 static uint32_t s_drawStartUs = 0;
+// The gap this face is currently drawing at: BUDDY_FRAME_MS awake, longer while
+// the lids are heavy or shut. It is set from the stage computed on the last
+// frame, so the cadence follows the ladder one frame behind, which is invisible.
+static uint32_t s_drawGapMs = BUDDY_FRAME_MS;
 
 // Why the dance is in the state it is in, for `buddydraw`: a face that stops
 // dancing in silence is the hardest kind of report to chase.
@@ -594,6 +600,9 @@ void buddyBegin() {
 void buddyEnter() {
   s_dirty = true;
   s_lastDraw = 0;
+  // The face arrives awake whatever the stage was when the owner left it: a
+  // deep-sleep cadence must not delay the first frame of a screen being watched.
+  s_drawGapMs = BUDDY_FRAME_MS;
   // Adopt the pose the next tick computes instead of easing in from the face
   // left behind by another screen.
   buddyPoseFilterReset(&s_filter);
@@ -1732,7 +1741,7 @@ bool buddyTick(uint32_t nowMs) {
     news = true;
   }
 
-  bool animate = (uint32_t)(nowMs - s_lastDraw) >= BUDDY_FRAME_MS;
+  bool animate = (uint32_t)(nowMs - s_lastDraw) >= s_drawGapMs;
   if (!news && !animate) return false;
   s_drawStartUs = micros();
 
@@ -1762,6 +1771,7 @@ bool buddyTick(uint32_t nowMs) {
       view.online, shown == BUDDY_IDLE || shown == BUDDY_DONE, ballGame,
       gameFace);
   bool asleepNow = canSleep && sleepStage != BUDDY_SLEEP_AWAKE;
+  s_drawGapMs = buddyDrawIntervalMs(asleepNow ? sleepStage : BUDDY_SLEEP_AWAKE);
 
   // `shown` stays the bridge's state (the HUD and the bead follow it); the sleep
   // ladder is a pose, not a state the server ever names.

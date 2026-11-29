@@ -193,13 +193,14 @@ static void printTemp() {
   const NetStatus &st = netStatus();
   Serial.printf(
       "temp cpu=%lud  heap=%lu psram=%lu  ap=%s clients=%u  "
-      "sta=%s rssi=%d  mode=%u  bl=%u rgb=%u\n",
+      "sta=%s rssi=%d  mode=%u  ps=%s  bl=%u rgb=%u\n",
       (unsigned long)getCpuFrequencyMhz(),
       (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getFreePsram(),
       st.apActive ? "on" : "off", (unsigned)st.apClients,
       st.staConnected ? "ok" : (st.staConfigured ? "down" : "unset"),
       (int)st.staRssi, (unsigned)(WiFi.getMode()),
-      (unsigned)displayGetBacklight(), (unsigned)rgbLevel());
+      netWifiSleep() ? "on" : "off", (unsigned)displayGetBacklight(),
+      (unsigned)rgbLevel());
 }
 
 static void printImu() {
@@ -237,6 +238,7 @@ static void printHelp() {
   Serial.println("  imu                        one sensor reading");
   Serial.println("  temp                       consumo y estado: CPU, heap, radios, backlight y LED (sin sensor térmico: cuelga la placa)");
   Serial.println("  ap [auto|on|off]           si el punto de acceso emite (auto: se apaga con la red de casa)");
+  Serial.println("  wifips [on|off]            modem sleep del WiFi (on: menos calor en reposo)");
   Serial.println("  fonttest                   glifos que resuelve el binario");
   Serial.println("  parsetest                  parser contra un JSON fijo");
   Serial.println("  arttest                    redecodifica la caratula e informa");
@@ -424,6 +426,23 @@ static void handleCommand(char *line) {
     Serial.printf("ap modo %s  activo=%s  http://%s  clients=%u\n",
                   netApModeName(netApMode()), st.apActive ? "si" : "no",
                   NET_AP_IP, (unsigned)st.apClients);
+    return;
+  }
+  if (!strcmp(argv[0], "wifips")) {
+    // Idle heat is measured by A/B: the radio either lets the PHY sleep between
+    // beacons or it does not. One word from the console flips it, so the owner
+    // can compare temperatures without a recompile.
+    if (argc > 1) {
+      if (!strcmp(argv[1], "on")) {
+        netSetWifiSleep(true);
+      } else if (!strcmp(argv[1], "off")) {
+        netSetWifiSleep(false);
+      } else {
+        Serial.println("uso: wifips [on|off]");
+        return;
+      }
+    }
+    Serial.printf("modem sleep %s\n", netWifiSleep() ? "on" : "off");
     return;
   }
   if (!strcmp(argv[0], "parsetest")) {    // Runs the real parser on a fixed body, so a parse problem is separated from

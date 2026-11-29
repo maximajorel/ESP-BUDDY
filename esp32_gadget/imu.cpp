@@ -65,20 +65,27 @@ bool imuBegin() {
   writeReg(REG_CTRL7, 0x43);
   writeReg(REG_CTRL6, 0x00);
 
-  // CTRL2: accelerometer ODR 896 Hz, full scale 4 g.
-  writeReg(REG_CTRL2, (uint8_t)((0x01 << 4) | 0x04));
+// CTRL2/CTRL3: accelerometer and gyro ODR ~112 Hz. The loop reads the sensors at
+// 20 Hz (a face frame) and the rotation policy at ROT_SAMPLE_MS, so 896 Hz bought
+// nothing and kept the sensor's charge pump at full tilt for the whole life of
+// the board. 112 Hz is still five samples per frame, which is what keeps a shake
+// from being missed.
+#define IMU_ODR_112HZ 0x05
 
-  // CTRL3: gyro ODR 896 Hz, full scale set by the GFS bits. Bits 6:4 hold the
+  // CTRL2: accelerometer ODR 112 Hz, full scale 4 g.
+  writeReg(REG_CTRL2, (uint8_t)((IMU_ODR_112HZ << 4) | 0x04));
+
+  // CTRL3: gyro ODR 112 Hz, full scale set by the GFS bits. Bits 6:4 hold the
   // scale: 010 = 64 dps, 011 = 128, 100 = 256, 101 = 512. The driver reports
   // IMU_GYRO_FS_DPS so the two cannot drift apart.
   if (IMU_GYRO_FS_DPS <= 64.0f) {
-    writeReg(REG_CTRL3, (uint8_t)((0x02 << 4) | 0x04));
+    writeReg(REG_CTRL3, (uint8_t)((0x02 << 4) | IMU_ODR_112HZ));
   } else if (IMU_GYRO_FS_DPS <= 128.0f) {
-    writeReg(REG_CTRL3, (uint8_t)((0x03 << 4) | 0x04));
+    writeReg(REG_CTRL3, (uint8_t)((0x03 << 4) | IMU_ODR_112HZ));
   } else if (IMU_GYRO_FS_DPS <= 256.0f) {
-    writeReg(REG_CTRL3, (uint8_t)((0x04 << 4) | 0x04));
+    writeReg(REG_CTRL3, (uint8_t)((0x04 << 4) | IMU_ODR_112HZ));
   } else {
-    writeReg(REG_CTRL3, (uint8_t)((0x05 << 4) | 0x04));
+    writeReg(REG_CTRL3, (uint8_t)((0x05 << 4) | IMU_ODR_112HZ));
   }
 
   // CTRL5: accelerometer low-pass filter on, mode 0.

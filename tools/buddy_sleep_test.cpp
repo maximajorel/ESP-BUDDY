@@ -140,6 +140,25 @@ int main() {
            buddySleepCanDoze(true, false, false, false), 0);
   checkInt("no link refuses", buddySleepCanDoze(false, true, false, false), 0);
 
+  // The draw cadence follows the sleep ladder: a face nobody is looking at
+  // does not need twenty frames a second, and on this board a frame costs
+  // ~96 ms of CPU, so the ladder is also the heat knob.
+  printf("-- the draw cadence follows the lids\n");
+  checkInt("awake keeps the 20 fps budget", buddyDrawIntervalMs(BUDDY_SLEEP_AWAKE),
+           50);
+  checkInt("light sleep halves the pace", buddyDrawIntervalMs(BUDDY_SLEEP_LIGHT),
+           100);
+  checkInt("deep sleep is a breath every quarter second",
+           buddyDrawIntervalMs(BUDDY_SLEEP_DEEP), 250);
+  checkInt("an unknown stage behaves like awake", buddyDrawIntervalMs((BuddySleepStage)99),
+           buddyDrawIntervalMs(BUDDY_SLEEP_AWAKE));
+  checkInt("a deeper stage never draws faster than a lighter one",
+           buddyDrawIntervalMs(BUDDY_SLEEP_DEEP) >
+                   buddyDrawIntervalMs(BUDDY_SLEEP_LIGHT) &&
+               buddyDrawIntervalMs(BUDDY_SLEEP_LIGHT) >
+                   buddyDrawIntervalMs(BUDDY_SLEEP_AWAKE),
+           1);
+
   printf("\n%s (%d failures)\n", g_failures == 0 ? "PASSED" : "FAILED",
          g_failures);
   return g_failures == 0 ? 0 : 1;

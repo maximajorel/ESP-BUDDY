@@ -41,6 +41,26 @@ enum BuddySleepStage {
   BUDDY_SLEEP_DEEP = 2    // eyes shut, only the breath moves
 };
 
+// How long a face in this stage waits between frames.
+//
+// The ladder is also the heat knob. A frame on this board costs ~96 ms of CPU
+// (`buddydraw`: 53.5 ms drawing + 42.1 ms pushing), so twenty frames a second of
+// a face nobody is looking at is the biggest sustained load the firmware has. A
+// dozing face keeps its breath and its blinks, only slower: the motion is an
+// ease, not an animation that depends on 20 fps.
+#define BUDDY_DRAW_AWAKE_MS 50u
+#define BUDDY_DRAW_LIGHT_MS 100u
+#define BUDDY_DRAW_DEEP_MS 250u
+
+static inline uint32_t buddyDrawIntervalMs(BuddySleepStage stage) {
+  switch (stage) {
+    case BUDDY_SLEEP_LIGHT: return BUDDY_DRAW_LIGHT_MS;
+    case BUDDY_SLEEP_DEEP: return BUDDY_DRAW_DEEP_MS;
+    case BUDDY_SLEEP_AWAKE:
+    default: return BUDDY_DRAW_AWAKE_MS;
+  }
+}
+
 // The two halves of the MIN. `hintValid` is false for a bridge that predates the
 // field: then the only silence that can be measured is the board's own.
 struct BuddySleepFacts {
