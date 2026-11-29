@@ -59,10 +59,11 @@ subred que el equipo. Nada de esto se da por bueno sin el número.
    `tools/dark_path_probe.py COM5` (ver L6): `pantalla apagada` a los 15.6 s,
    `loop=50ms` con el vidrio oscuro, `loop=5ms` después de un toque y el
    temporizador devuelto a 1800 s.
-2. **Cadencia por etapa.** Con el bridge en línea, sin música y sin mover la
-   placa: a los 60 s `buddysleep` dice `light` y `buddydraw` da ~10 cuadros/s a
-   los 25 s; a los 180 s dice `deep` y da ~4. Sin link la cara no se duerme, así
-   que el bridge tiene que estar arriba.
+2. **Cadencia por etapa.** ~~Pendiente~~ **Verificado el 2026-11-29** con
+   `tools/cadence_probe.py COM5` (ver L7): 9.3 fps despierta, 9.5 en `light` y
+   6.3 en `deep`. El `deep` no llega a los 4 fps porque el `sleep_hint` del
+   bridge cambia cada segundo y refresca el snapshot, así que la cara se redibuja
+   por esa noticia además del gap de 250 ms.
 3. **Modem sleep.** Desde la PC en la subred del equipo: `ping` y panel con
    `wifips on` y `wifips off`, y `temp` mostrando `ps=on/off`. Es el A/B que
    quedó abierto cuando la PC cambió de red. Ojo: el 2026-11-29 el enlace del
@@ -131,6 +132,20 @@ la placa después del cambio, misma pantalla SOFIA:
 - La rama oscura (80 MHz / 50 ms) sigue sin verificar en placa: la máscara del
   dueño es 0x49 y SOFIA no está, el temporizador es de 1800 s y el panel no era
   alcanzable desde la PC. Receta de 30 s en `tools/probes/power.txt`.
+
+L7 (cadencia por etapa, 2026-11-29, COM5, `tools/cadence_probe.py`):
+
+- Despierta: **9.3 fps** con ~79 ms por cuadro (limitada por costo, no por el gap).
+- `light`: **9.5 fps** (el gap de 100 ms manda) y el cuadro baja a **~47 ms**: la
+  cara con los ojos cerrados dibuja la mitad.
+- `deep`: **6.3 fps**. El gap de 250 ms es un piso, pero el `sleep_hint` del
+  bridge cambia cada segundo y bumpea `revision`, así que hay redibujos por
+  noticia encima. Aun así el CPU baja de ~735-900 ms/s a ~300 ms/s: **2.5-3×
+  menos trabajo** que despierta, y eso es el calor que se ahorra cuando no la
+  estás usando.
+- Hallazgo para otra vuelta: `publish()` cuenta `sleepHintSec` como cambio
+  visual, y no lo es (es la entrada del reloj de sueño). Sacarlo del `changed`
+  ahorraría un redibujo por segundo en todas las etapas.
 
 L6 (verificación en placa, 2026-11-29 21:20, COM5, firmware sin reclock):
 
