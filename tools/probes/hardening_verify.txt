@@ -1,7 +1,7 @@
 boot
 help
 status
-screen 6
+screen 3
 sleep 400
 dump 4
 rot

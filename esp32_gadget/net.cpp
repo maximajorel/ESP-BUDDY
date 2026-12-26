@@ -32,9 +32,6 @@
 #include "spotify_auth.h"
 #include "spotify_store.h"
 #include "ui_color.h"
-#include "weather.h"
-#include "weather_code.h"
-#include "weather_parse.h"
 #include "web_assets.h"
 
 #define FIRMWARE_NAME "esp32-gadget"
@@ -190,10 +187,6 @@ static bool parseRequiredJson(const String &body, JsonDocument &doc) {
   return deserializeJson(doc, body) == DeserializationError::Ok;
 }
 
-// Defined with the weather handlers below; `buildStatusJson` is above them and
-// only needs the kind's wire name.
-static const char *weatherKindName(WeatherStatusKind kind);
-
 static void buildStatusJson(String &out) {
   refreshStatus();
   const Settings &cfg = settingsGet();
@@ -273,23 +266,6 @@ static void buildStatusJson(String &out) {
   }
   t["local"] = stamp;
 
-  {
-    // Compact weather summary so the panel's first paint and a serial `api` dump
-    // can see the state without a second request. The full detail (search,
-    // detect, refresh) lives in `/api/weather`.
-    const WeatherStatusInfo w = weatherStatusInfo();
-    JsonObject obj = doc["weather"].to<JsonObject>();
-    obj["configured"] = w.configured;
-    obj["hasData"] = w.hasData;
-    obj["syncing"] = w.syncing;
-    obj["kind"] = weatherKindName(w.kind);
-    obj["place"] = String(w.place.name);
-    obj["lastError"] = String(w.lastError);
-    obj["refreshMin"] = w.refreshMin;
-    obj["tempC"] = w.now.tempC;
-    obj["label"] = weatherCodeLabel(w.now.code);
-  }
-
   JsonObject disp = doc["display"].to<JsonObject>();
   disp["brightness"] = displayGetBacklight();
   disp["orientation"] = displayGetOrientation();
@@ -356,19 +332,13 @@ static void buildStatusJson(String &out) {
   rgbObj["level"] = rgbLevel();
   rgbObj["effect"] = rgbEffect();
 
-  uint8_t steerLat, steerUp, steerGain;
-  int8_t steerSign, steerSignY;
-  gameGetSteer(&steerLat, &steerUp, &steerSign, &steerSignY, &steerGain);
+  SteerCalibration cal = settingsGetSteerCalibration();
   JsonObject steer = doc["steer"].to<JsonObject>();
-  steer["sign"] = steerSign;
-  steer["signY"] = steerSignY;
-  steer["latAxis"] = steerLat;
-  steer["upAxis"] = steerUp;
-  steer["calibrated"] = settingsGetSteerCalibration().valid;
-
-  JsonObject scores = doc["scores"].to<JsonObject>();
-  scores["game"] = cfg.gameHighScore;
-  scores["slot"] = cfg.slotHighScore;
+  steer["sign"] = cal.sign;
+  steer["signY"] = cal.signY;
+  steer["latAxis"] = cal.latAxis;
+  steer["upAxis"] = cal.upAxis;
+  steer["calibrated"] = cal.valid;
 
   serializeJson(doc, out);
 }
@@ -413,7 +383,7 @@ static ApiResult apiSetTime(const String &body) {
   tv.tv_usec = 0;
   settimeofday(&tv, nullptr);
   refreshStatus();
-  screensGoTo(screensCurrent());  // repaint the clock face right away
+  screensGoTo(screensCurrent());  // repaint the HUD clock right away
   return apiOk();
 }
 
@@ -507,12 +477,12 @@ static ApiResult apiSettings(const String &body) {
   }
 
   if (doc["steerSign"].is<int>() || doc["steerSignY"].is<int>()) {
-    uint8_t lat, up, gain;
-    int8_t sign, signY;
-    gameGetSteer(&lat, &up, &sign, &signY, &gain);
+    SteerCalibration cal = settingsGetSteerCalibration();
+    int8_t sign = cal.sign;
+    int8_t signY = cal.signY;
     if (doc["steerSign"].is<int>()) sign = doc["steerSign"] < 0 ? -1 : 1;
     if (doc["steerSignY"].is<int>()) signY = doc["steerSignY"] < 0 ? -1 : 1;
-    gameSetSteer(lat, up, sign, signY, gain);
+    settingsSetSteerValues(cal.latAxis, cal.upAxis, sign, signY, cal.gain);
   }
 
   // Rotation. The panel edits the mode (automatic, or one pinned image) and the
@@ -1164,137 +1134,6 @@ static ApiResult apiCalendarRefresh() {
   return apiOk();
 }
 
-// --- weather ----------------------------------------------------------------
-//
-// The weather card lives in Integraciones. The place is the owner's, so every
-// handler needs a session; Open-Meteo itself is keyless, which is why there is no
-// credential to store or hide here.
-static const char *weatherKindName(WeatherStatusKind kind) {
-  switch (kind) {
-    case WEATHER_UNCONFIGURED: return "unconfigured";
-    case WEATHER_NO_DATA: return "no_data";
-    case WEATHER_ERROR: return "error";
-    case WEATHER_READY: break;
-  }
-  return "ready";
-}
-
-// Received by reference on purpose: ArduinoJson keeps pointers to the `char[]`
-// inside, so the struct has to stay alive until `serializeJson` runs.
-static void fillWeatherJson(JsonDocument &doc, const WeatherStatusInfo &w) {
-  doc["ok"] = true;
-  doc["kind"] = weatherKindName(w.kind);
-  doc["configured"] = w.configured;
-  doc["hasData"] = w.hasData;
-  doc["syncing"] = w.syncing;
-  doc["refreshMin"] = w.refreshMin;
-  doc["lastAttemptMs"] = w.lastAttemptMs;
-  doc["lastSuccessMs"] = w.lastSuccessMs;
-  doc["lastError"] = String(w.lastError);
-
-  JsonObject place = doc["place"].to<JsonObject>();
-  place["valid"] = w.place.valid;
-  place["name"] = String(w.place.name);
-  place["lat"] = w.place.lat;
-  place["lon"] = w.place.lon;
-
-  JsonObject now = doc["now"].to<JsonObject>();
-  now["valid"] = w.hasData;
-  now["tempC"] = w.now.tempC;
-  now["feelsC"] = w.now.feelsC;
-  now["humidity"] = w.now.humidity;
-  now["windKph"] = w.now.windKph;
-  now["tmaxC"] = w.now.tmaxC;
-  now["tminC"] = w.now.tminC;
-  now["code"] = w.now.code;
-  now["label"] = weatherCodeLabel(w.now.code);
-  now["icon"] = weatherCodeIcon(w.now.code);
-  now["isDay"] = w.now.isDay;
-}
-
-static ApiResult apiWeatherStatus() {
-  ApiResult r;
-  JsonDocument doc;
-  const WeatherStatusInfo w = weatherStatusInfo();
-  fillWeatherJson(doc, w);
-  serializeJson(doc, r.body);
-  return r;
-}
-
-static ApiResult apiWeatherLocation(const String &body) {
-  JsonDocument doc;
-  if (!parseRequiredJson(body, doc)) return apiFail(400, API_BAD_JSON);
-  if (!doc["lat"].is<float>() || !doc["lon"].is<float>()) {
-    return apiFail(400, "Faltan las coordenadas");
-  }
-  const char *name = doc["name"] | "";
-  char error[96];
-  if (!weatherSavePlace(doc["lat"].as<float>(), doc["lon"].as<float>(), name,
-                        error, sizeof(error))) {
-    return apiFail(400, error[0] ? error : "No pude guardar la ubicacion");
-  }
-  return apiWeatherStatus();
-}
-
-static ApiResult apiWeatherDetect() {
-  char error[96];
-  if (!weatherDetectPlace(error, sizeof(error))) {
-    return apiFail(502, error[0] ? error : "No pude detectar la ubicacion");
-  }
-  return apiWeatherStatus();
-}
-
-static ApiResult apiWeatherSearch(const String &body) {
-  JsonDocument doc;
-  if (!parseRequiredJson(body, doc)) return apiFail(400, API_BAD_JSON);
-  const char *query = doc["q"] | "";
-  WeatherGeoResult results[WEATHER_GEOCODE_MAX];
-  char error[96];
-  const size_t count =
-      weatherSearch(query, results, WEATHER_GEOCODE_MAX, error, sizeof(error));
-  if (count == 0) {
-    return apiFail(404, error[0] ? error : "No encontre esa ciudad");
-  }
-  ApiResult r;
-  JsonDocument out;
-  out["ok"] = true;
-  JsonArray items = out["results"].to<JsonArray>();
-  for (size_t i = 0; i < count; i++) {
-    JsonObject item = items.add<JsonObject>();
-    // Copies, not pointers: the same struct would be reused for every result.
-    item["name"] = String(results[i].name);
-    item["region"] = String(results[i].region);
-    item["country"] = String(results[i].country);
-    item["lat"] = results[i].lat;
-    item["lon"] = results[i].lon;
-  }
-  serializeJson(out, r.body);
-  return r;
-}
-
-static ApiResult apiWeatherRefresh() {
-  if (!weatherRequestRefresh()) {
-    return apiFail(409, "Falta guardar la ubicacion");
-  }
-  return apiWeatherStatus();
-}
-
-static ApiResult apiWeatherConfig(const String &body) {
-  JsonDocument doc;
-  if (!parseOptionalJson(body, doc)) return apiFail(400, API_BAD_JSON);
-  if (doc["refreshMin"].is<int>()) {
-    if (!weatherSetRefreshMin(doc["refreshMin"] | 0)) {
-      return apiFail(400, "El refresco va de 5 a 180 minutos");
-    }
-  }
-  return apiWeatherStatus();
-}
-
-static ApiResult apiWeatherForget() {
-  weatherForget();
-  return apiWeatherStatus();
-}
-
 // The panel needs to know what is missing, not just that something failed: the
 // three auth states map to three different things the owner has to do.
 static ApiResult apiSpotifyStatus() {
@@ -1459,8 +1298,8 @@ static const char *const POST_PATHS[] = {
     "/api/face",
     "/api/focus",
     "/api/lcd",            "/api/led",
-    "/api/press",          "/api/scores/reset", "/api/steer/reset",
-    "/api/steer/swap",     "/api/restart",     "/api/factory",
+    "/api/press",          "/api/steer/reset",   "/api/steer/swap",
+    "/api/restart",        "/api/factory",
     "/api/spotify/config", "/api/spotify/url", "/api/spotify/code",
     "/api/spotify/forget", "/api/screens/order", "/api/screens/names",
     "/api/panel/colors", "/api/buddy/ask", "/api/admin/credentials",
@@ -1468,8 +1307,6 @@ static const char *const POST_PATHS[] = {
     "/api/calendar/select", "/api/calendar/refresh", "/api/calendar/forget",
     "/api/calendar/events", "/api/calendar/events/update",
     "/api/calendar/events/delete",
-    "/api/weather/location", "/api/weather/detect", "/api/weather/search",
-    "/api/weather/refresh", "/api/weather/config", "/api/weather/forget",
 };
 static const uint32_t POST_PATH_COUNT = sizeof(POST_PATHS) / sizeof(POST_PATHS[0]);
 
@@ -1528,8 +1365,7 @@ static ApiResult dispatchApi(const char *method, const char *rawPath,
       !strcmp(path, "/api/calendar") ||
       !strcmp(path, "/api/calendar/calendars") ||
       !strcmp(path, "/api/calendar/events") ||
-      !strcmp(path, "/api/calendar/month") ||
-      !strcmp(path, "/api/weather")) {
+      !strcmp(path, "/api/calendar/month")) {
     if (isPost) return apiFail(405, "Metodo no permitido");
     if (!strcmp(path, "/api/status")) {
       ApiResult r;
@@ -1540,7 +1376,6 @@ static ApiResult dispatchApi(const char *method, const char *rawPath,
     if (!strcmp(path, "/api/calendar/calendars")) return apiCalendarCalendars();
     if (!strcmp(path, "/api/calendar/events")) return apiCalendarEvents();
     if (!strcmp(path, "/api/calendar/month")) return apiCalendarMonth(query);
-    if (!strcmp(path, "/api/weather")) return apiWeatherStatus();
     return apiSpotifyStatus();
   }
 
@@ -1561,12 +1396,6 @@ static ApiResult dispatchApi(const char *method, const char *rawPath,
   if (!strcmp(path, "/api/calendar/events/delete")) return apiCalendarDelete(body);
   if (!strcmp(path, "/api/calendar/refresh")) return apiCalendarRefresh();
   if (!strcmp(path, "/api/calendar/forget")) return apiCalendarForget();
-  if (!strcmp(path, "/api/weather/location")) return apiWeatherLocation(body);
-  if (!strcmp(path, "/api/weather/detect")) return apiWeatherDetect();
-  if (!strcmp(path, "/api/weather/search")) return apiWeatherSearch(body);
-  if (!strcmp(path, "/api/weather/refresh")) return apiWeatherRefresh();
-  if (!strcmp(path, "/api/weather/config")) return apiWeatherConfig(body);
-  if (!strcmp(path, "/api/weather/forget")) return apiWeatherForget();
   if (!strcmp(path, "/api/panel/colors")) {
     // Panel self-test on demand. It blocks for ~5 s while the three colour bars
     // are shown, then the current screen is painted back.
@@ -1593,24 +1422,16 @@ static ApiResult dispatchApi(const char *method, const char *rawPath,
   if (!strcmp(path, "/api/face")) return apiFace(body);
   if (!strcmp(path, "/api/focus")) return apiFocus(body);
   if (!strcmp(path, "/api/press")) return apiPress(body);
-  if (!strcmp(path, "/api/scores/reset")) {
-    settingsMutable().gameHighScore = 0;
-    settingsMutable().slotHighScore = 0;
-    settingsSave();
-    screensGoTo(screensCurrent());
-    return apiOk();
-  }
   if (!strcmp(path, "/api/steer/reset")) {
-    // Clearing the axes used to drop the owner into the game, which then asked
-    // for the gesture. The wizard lives in CONFIG now, so the button takes them
-    // there and opens it directly.
-    gameInvalidateCalibration();
+    // Clearing the axes takes the owner to CONFIG and opens the calibration
+    // wizard directly, so the ball's gravity is usable again.
+    settingsResetSteerCalibration();
     screensGoTo(SCREEN_SETTINGS);
     configStartCalibration();
     return apiOk();
   }
   if (!strcmp(path, "/api/steer/swap")) {
-    gameSwapSteerAxis();
+    settingsSwapSteerAxis();
     return apiOk();
   }
   if (!strcmp(path, "/api/restart")) {
@@ -1978,7 +1799,6 @@ void netBegin() {
   s_server.on("/api/calendar/events", HTTP_GET, handleApi);
   s_server.on("/api/calendar/month", HTTP_GET, handleApi);
   s_server.on("/api/calendar/events", HTTP_POST, handleApi);
-  s_server.on("/api/weather", HTTP_GET, handleApi);
 
   // The two session endpoints the dispatcher does not own. Logging in is the one
   // POST that has to work without a session, and the state call answers from the

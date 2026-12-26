@@ -10,12 +10,3 @@ dump 5
 screen 3
 sleep 500
 dump 5
-screen 4
-sleep 500
-dump 5
-screen 5
-sleep 500
-dump 5
-screen 6
-sleep 500
-dump 5

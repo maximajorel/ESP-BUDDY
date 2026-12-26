@@ -13,10 +13,6 @@ static uint8_t s_level = 64;
 static uint8_t s_effect = RGB_EFFECT_SOLID;
 static uint16_t s_hue = 0;
 
-static bool s_celebrating = false;
-static uint32_t s_celebrateStart = 0;
-static uint32_t s_celebrateMs = 0;
-
 static bool s_pulsing = false;
 static uint32_t s_pulseStart = 0;
 static uint32_t s_pulseMs = 0;
@@ -25,16 +21,6 @@ static uint8_t s_pulseR = 0, s_pulseG = 0, s_pulseB = 0;
 // Steady acknowledgement colour, above the buddy's per-loop base colour.
 static RgbHold s_hold;
 static bool s_sleeping = false;
-
-// Casino palette: the golds and crimsons of a felt table and a jackpot lamp.
-static const uint8_t CASINO[6][3] = {
-    {255, 215, 0},   // gold
-    {220, 20, 60},   // crimson
-    {255, 248, 231}, // warm white
-    {255, 165, 0},   // amber
-    {0, 168, 107},   // emerald felt
-    {255, 215, 0},   // gold again, so the strobe lands on gold
-};
 
 static void wheel(uint16_t pos, uint8_t &r, uint8_t &g, uint8_t &b) {
   pos %= 1536;
@@ -113,12 +99,6 @@ void rgbSetEffect(uint8_t effect) {
 
 uint8_t rgbEffect() { return s_effect; }
 
-void rgbCelebrate(uint32_t durationMs) {
-  s_celebrating = true;
-  s_celebrateStart = millis();
-  s_celebrateMs = durationMs;
-}
-
 void rgbPulse(uint8_t r, uint8_t g, uint8_t b, uint32_t durationMs) {
   s_pulsing = true;
   s_pulseStart = millis();
@@ -128,7 +108,7 @@ void rgbPulse(uint8_t r, uint8_t g, uint8_t b, uint32_t durationMs) {
   s_pulseB = b;
 }
 
-bool rgbBusy() { return s_celebrating || s_pulsing || s_hold.active; }
+bool rgbBusy() { return s_pulsing || s_hold.active; }
 
 void rgbHold(uint8_t r, uint8_t g, uint8_t b, uint32_t durationMs) {
   rgbHoldStart(&s_hold, millis(), r, g, b, durationMs);
@@ -137,22 +117,6 @@ void rgbHold(uint8_t r, uint8_t g, uint8_t b, uint32_t durationMs) {
 void rgbTick() {
   uint32_t now = millis();
   if (s_sleeping) return;  // the bead was turned off by rgbSleep()
-
-  if (s_celebrating) {
-    uint32_t elapsed = now - s_celebrateStart;
-    if (elapsed >= s_celebrateMs) {
-      s_celebrating = false;
-    } else {
-      // Fast colour chase with a strobe on top: 60 ms per palette entry and a
-      // 6 Hz envelope reads as a jackpot lamp rather than a colour fade.
-      uint16_t step = (uint16_t)(elapsed / 60) % 6;
-      uint8_t r = CASINO[step][0], g = CASINO[step][1], b = CASINO[step][2];
-      uint8_t env = ((elapsed / 80) % 2) ? 255 : 110;
-      show((uint8_t)((uint16_t)r * env / 255), (uint8_t)((uint16_t)g * env / 255),
-           (uint8_t)((uint16_t)b * env / 255));
-      return;
-    }
-  }
 
   // A hold is steady and outranks the pulse on purpose: an acknowledgement must
   // not be mistaken for feedback that fades away.

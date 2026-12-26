@@ -91,8 +91,8 @@ static uint8_t s_focus = CFG_FOCUS_FIRST;
 
 static TapWindow s_taps;
 static bool s_needRedraw = true;
-// The guided tilt calibration, moved here from the meteor game. While it runs it
-// owns the glass and the button: tap closes a step, hold cancels.
+// The guided tilt calibration used by Sofía's idle ball. While it runs it owns
+// the glass and the button: tap closes a step, hold cancels.
 static SteerWizard s_wiz;
 static bool s_wizActive = false;
 static uint32_t s_wizDrawAt = 0;
@@ -232,9 +232,9 @@ static void drawScreen() {
 
 // --- the calibration wizard, on its own glass -------------------------------
 //
-// Same flow the game used to draw: confirm the centre, then each direction, with
-// a progress ring and a live deviation bar so a tap that does nothing explains
-// itself. The palette is CONFIG's (owner accent), not the game's terminal green.
+// Confirm the centre, then each direction, with a progress ring and a live
+// deviation bar so a tap that does nothing explains itself. The palette is
+// CONFIG's (owner accent).
 
 static const char *const kWizDir[5] = {"", "IZQUIERDA", "DERECHA", "HACIA VOS",
                                        "ALEJANDO"};
@@ -299,8 +299,8 @@ static void drawWizard() {
   chromeFooter("MANTENE: CANCELAR");
 }
 
-// Writes the solved axes, signs and baselines to the same NVS the game reads.
-// The game re-reads it on entry, so it picks this up without a reboot.
+// Writes the solved axes, signs and baselines to the same NVS the ball reads on
+// every frame, so it picks this up without a reboot.
 static void applySteerSolution(const SteerSolution &sol) {
   SteerCalibration cal = settingsGetSteerCalibration();
   cal.latAxis = sol.latAxis;
@@ -312,9 +312,6 @@ static void applySteerSolution(const SteerSolution &sol) {
   cal.valid = true;
   if (cal.gain == 0) cal.gain = 100;
   settingsSetSteerCalibration(cal);
-  // The game keeps its own copy of the axes; reload it now so a later "swap
-  // axis" or manual `steer` command cannot write the pre-wizard values back.
-  gameInit();
 }
 
 static void applyFocus(uint32_t nowMs) {

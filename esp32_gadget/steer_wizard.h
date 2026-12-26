@@ -1,6 +1,6 @@
 // Guided calibration wizard, pure and header-only.
 //
-// The wizard used to live inside the meteor game; it now has its own module so
+// The wizard used to live inside the removed game; it now has its own module so
 // CONFIG can own the flow and `tools/steer_wizard_test.cpp` can pin it without a
 // board. One button, no timers: confirm the centre, then for each of the four
 // directions tilt, come back to centre and confirm. A tap only counts when a
@@ -20,7 +20,8 @@
 #include "steer_solve.h"
 
 // A gesture this big counts as a real tilt, and this small counts as back at the
-// centre. Same numbers the game used; they lived in screen_game.cpp before.
+// centre. Same numbers the old game used; they now live here and in
+// screen_config.cpp.
 #define STEER_WIZ_TILT_G 0.12f
 #define STEER_WIZ_CENTER_G 0.06f
 #define STEER_WIZ_DIRECTIONS 4

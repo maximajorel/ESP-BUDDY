@@ -1,7 +1,7 @@
 # ESP32 Gadget
 
 Firmware para la **Waveshare ESP32-S3-LCD-1.47B** que convierte la placa en un
-equipo de siete pantallas con un solo botón y un panel de administración web
+equipo de cuatro pantallas con un solo botón y un panel de administración web
 servido por el propio equipo.
 
 | | |
@@ -11,11 +11,10 @@ servido por el propio equipo.
 | Sensores | QMI8658 (acelerómetro + giroscopio) |
 | Extras | LED WS2812, botón BOOT, USB-C CDC |
 
-Pantallas: **Reloj**, **Tragamonedas**, **Meteoritos**, **Red**, **Música**
-(Spotify), **Sofía** (buddy companion) y **Config** (brillo, rotación y bloqueo).
-El reloj va siempre en **24 h** y un toque corto alterna la cara entre la hora y el
-**clima** del lugar configurado en el panel; el clima lo baja el equipo por su
-cuenta con **Open-Meteo**, que no pide API key ni registro.
+Pantallas: **Red**, **Música** (Spotify), **Sofía** (buddy companion) y
+**Config** (brillo, rotación y bloqueo). El reloj va en **24 h**, chico, en la
+esquina superior derecha de la cara de Sofía; cuando Sofía piensa, los puntos
+suspensivos ocupan ese rincón y el reloj se esconde.
 La cara de Sofía también reacciona a **Google Calendar** por su cuenta: el equipo
 guarda las credenciales, elige el calendario desde el panel y se mueve según el
 recordatorio del próximo evento, sin depender del bridge.

@@ -1,17 +1,14 @@
 # ESP32 Gadget
 
 Firmware para la **Waveshare ESP32-S3-LCD-1.47B** que convierte la placa en un
-equipo con siete pantallas y un panel de administración web.
+equipo con cuatro pantallas y un panel de administración web.
 
 | Pantalla | Qué es |
 |---|---|
-| **Reloj** | Hora digital (GMT-3, Tucumán) en dígitos de siete segmentos, negro y blanco. |
-| **Tragamonedas** | Juego de casino con botón físico; al ganar, la luz RGB de atrás celebra. |
-| **Meteoritos** | Juego ASCII de naves, meteoritos y cazas enemigos con barra de vida que disparan, con movimiento libre en dos ejes por sensor, dificultad creciente y récord. |
 | **Red** | Nombre y contraseña del WiFi del equipo + dirección del panel web. |
 | **Música** | Lo que estás escuchando en Spotify, con carátula, tema, artista y progreso. |
-| **Sofía** | Buddy companion: una cara procedural que reacciona a lo que hace Hermes (pensando, trabajando, esperando, error, listo) a través de su bridge, en la LAN o por HTTPS con una URL pública. Cuando suena Spotify, baila: los ojos siguen el compás del tema y salen notas que se desvanecen. |
-| **Config** | Brillo del LCD y del LED trasero con el botón, guardados en el equipo. |
+| **Sofía** | Buddy companion: una cara procedural que reacciona a lo que hace Hermes (pensando, trabajando, esperando, error, listo) a través de su bridge, en la LAN o por HTTPS con una URL pública. Arriba a la derecha muestra el reloj chico en 24 h (los avisos de estado lo reemplazan mientras tanto). Cuando suena Spotify, baila: los ojos siguen el compás del tema y salen notas que se desvanecen. |
+| **Config** | Brillo del LCD y del LED trasero, rotación y bloqueo, más la calibración de inclinación para la pelotita de Sofía. |
 
 Todo se maneja con **un solo botón**, el BOOT:
 
@@ -39,10 +36,10 @@ estado en NVS (`settings.*`), servicios (`net.*`, `spotify_*`, `imu.*`,
 - `console.*` — consola serie: comandos, volcados y diagnóstico.
 - `screens.*` — registro, menú, apagado automático y chrome común.
 - `screen_*.cpp` — una pantalla cada uno; no hablan HTTP ni escriben NVS.
-- `*.h` puros — `rotation_policy`, `game_difficulty`, `game_hits`,
-  `config_value`, `screen_name`, `screen_order`, `steer_solve`,
-  `tap_window`, `text_fold`, `buddy_face`, `buddy_anim`, `buddy_dance`,
-  `buddy_sleep`, `buddy_event`, `ui_color`, `display_blit`.
+- `*.h` puros — `rotation_policy`, `config_value`, `screen_name`,
+  `screen_order`, `screen_layout`, `steer_solve`, `tap_window`, `text_fold`,
+  `buddy_face`, `buddy_anim`, `buddy_clock`, `buddy_dance`, `buddy_sleep`,
+  `buddy_event`, `ui_color`, `display_blit`.
 
 El calendario es el módulo más grande y el más repartido: leer (`calendar_parse`,
 `calendar_time`), pedir (`calendar_http`, `calendar_forms`), escribir
@@ -114,7 +111,7 @@ compilación también cuenta como fallo: un test que deja de compilar no puede
 seguir pareciendo verde.
 
 La lógica que se prueba vive en archivos puros (`*.h` sin Arduino) a propósito:
-`rotation_policy.h`, `game_difficulty.h`, `spotify_parse.cpp`, `buddy_face.h`,
+`rotation_policy.h`, `buddy_clock.h`, `screen_layout.h`, `spotify_parse.cpp`, `buddy_face.h`,
 `buddy_sleep.h`, `buddy_event.h` y derivados. Si agregás una regla nueva, esa es
 la forma de fijarla sin la placa.
 

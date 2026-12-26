@@ -7,6 +7,7 @@
 
 #include "buddy_anim.h"
 #include "buddy_badge.h"
+#include "buddy_clock.h"
 #include "buddy_ball.h"
 #include "buddy_dance.h"
 #include "buddy_face.h"
@@ -1068,9 +1069,26 @@ static void hudLinkDown(uint32_t nowMs) {
 
 // The HUD slot: one corner, one meaning. A dead link owns it, because a phase
 // animation describes a bridge the device cannot reach; otherwise it is the
-// phase. The step is skipped rather than reset while offline, so the animation
-// resumes where it was when the link comes back.
+// phase, and when no phase mark is active the corner shows the owner's small
+// clock (S2). The step is skipped rather than reset while offline, so the
+// animation resumes where it was when the link comes back.
 static void hudEvent(uint32_t nowMs);
+
+// Idle corner: HH:MM at scale 1 where the thinking dots sit, refused until NTP
+// has answered. The phase marks replace it while they own the corner.
+#define HUD_CLOCK_RIGHT_MARGIN 4
+static void hudClock() {
+  char text[8];
+  time_t now = time(nullptr);
+  if (!buddyClockFormat(now, settingsGet().tzOffsetHours, text, sizeof(text))) {
+    return;
+  }
+  int w = gfxTextWidth(1, text);
+  int x = DISPLAY_W - HUD_CLOCK_RIGHT_MARGIN - w;
+  int y = HUD_CY - 3;
+  gfxText(x, y, 1, text,
+          gfxHex(buddyEyeScale(settingsGetBuddyEyeColor(), 85)));
+}
 
 static void drawHud(BuddyPhase phase, BuddyRgb led, bool linkDown,
                     uint32_t nowMs) {
@@ -1088,6 +1106,8 @@ static void drawHud(BuddyPhase phase, BuddyRgb led, bool linkDown,
     hudCheck(buddyHudCheckAge(&s_hud, nowMs));
   } else if (shown == BUDDY_PHASE_EVENT) {
     hudEvent(nowMs);
+  } else {
+    hudClock();
   }
 }
 
@@ -1521,8 +1541,8 @@ static BuddyImuPose readImu(uint32_t nowMs, bool calmReactions) {
   return buddyImuPose(&s_imu, nowMs);
 }
 
-// Turns the raw sample into the ball's world using the same steering
-// calibration the meteor game uses: screen x is the calibrated lateral reading
+// Turns the raw sample into the ball's world using the stored tilt
+// calibration: screen x is the calibrated lateral reading
 // (positive = right) and screen y the calibrated fore/aft one (positive = down).
 // A slow filter of those channels is the steady tilt that acts as gravity; the
 // part above the filter is the shake that kicks the ball. Before the owner ever

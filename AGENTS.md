@@ -11,7 +11,7 @@ estructura nueva**: acá no se repite, y duplicarlo garantiza que se desincronic
 ## Qué es esto
 
 Firmware para la **Waveshare ESP32-S3-LCD-1.47B** (ESP32-S3R8, 8 MB PSRAM octal,
-16 MB flash, ST7789 172×320 sin MISO) convertido en un equipo de siete pantallas
+16 MB flash, ST7789 172×320 sin MISO) convertido en un equipo de cuatro pantallas
 con un solo botón y un panel web servido por el propio equipo. Lo acompañan
 `tray_buddy/` (app de bandeja, Tauri v2), el panel que corre en
 `esp32_gadget/web_ui/` y los prototipos HTML de `design/` (referencia de diseño,
@@ -22,7 +22,7 @@ con un solo botón y un panel web servido por el propio equipo. Lo acompañan
 | La pantalla **no tiene MISO** | No se puede leer el panel por software. La verificación honesta es `dump` (framebuffer en ASCII) por consola serie. |
 | `PSRAM=opi` y `CDCOnBoot=cdc` | Con PSRAM mal configurada el equipo no arranca; con CDC mal configurado la consola queda muda. El FQBN se copia de `INSTALL.md` §3, nunca se improvisa. |
 | 8 MB PSRAM / heap interno chico | Framebuffer completo en PSRAM y cuerpos JSON grandes también. Lo que se guarde en RAM se justifica con un número. |
-| Ciclo único, sin RTOS propio | El `loop()` no puede bloquearse. Una espera larga va a una tarea dedicada con su propio stack y su propio mutex, como hacen `calendar.*` y `weather.*`. |
+| Ciclo único, sin RTOS propio | El `loop()` no puede bloquearse. Una espera larga va a una tarea dedicada con su propio stack y su propio mutex, como hace `calendar.*`. |
 | Stack del lazo = 16 KB (`build_opt.h`) | El lazo dibuja el panel y hace el handshake TLS del bridge en esa misma tarea: con los 8 KB por defecto, el desborde se ve como `CORRUPT HEAP`. Ese archivo sólo acepta flags del compilador; un comentario ahí rompe el build. |
 
 ## Reglas duras
@@ -97,8 +97,8 @@ De arriba abajo y nunca al revés (`docs/ARCHITECTURE.md` § Regla de dependenci
 1. **Política pura** — `.h`/`.cpp` sin `Arduino.h`. Es la parte que se prueba en
    la compu; ahí va toda regla que se pueda aislar.
 2. **Estado** — `settings.*` es el único dueño de NVS (con sus namespaces
-   propios para calendario y clima).
-3. **Servicios** — `net.*`, `spotify*.*`, `calendar*.*`, `weather*.*`, `imu.*`,
+   propios para calendario).
+3. **Servicios** — `net.*`, `spotify*.*`, `calendar*.*`, `imu.*`,
    `rgb.*`, `rotation.*`, `buddy_http.*`.
 4. **Presentación** — `gfx.*`, `display.*`, `screens.*`, `screen_*`, `console.*`.
 
@@ -131,7 +131,7 @@ no está ahí y sí importa:
   build para no mezclar cachés.
 - **ArduinoJson es opcional en host.** El runner la busca como lo haría el IDE o
   lee `ARDUINOJSON_DIR`; sin headers, `spotify_core_test` y los tests de
-  calendario/clima se informan *skipped*, nunca *passed*. El CI fija v7.4.3 y
+  calendario se informan *skipped*, nunca *passed*. El CI fija v7.4.3 y
   corre con `--fail-on-skip` para que un skip no se lea como verde.
 - **`design/` es referencia, no runtime.** Son prototipos HTML (los tokens están
   en `design/system.md`); `pack_web.py` empaqueta sólo `esp32_gadget/web_ui/` y

@@ -11,7 +11,7 @@
 # salta en vez de descartar el evento (screensShortPress lo consume primero).
 boot 4
 sleep 6000
-screen 5
+screen 2
 sleep 500
 calendar fake 20 30
 sleep 800

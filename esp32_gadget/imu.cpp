@@ -19,6 +19,10 @@ static const float ACCEL_SCALE = 4.0f / 32768.0f;
 // Gyroscope: IMU_GYRO_FS_DPS full scale over a signed 16-bit range.
 static const float GYRO_SCALE = IMU_GYRO_FS_DPS / 32768.0f;
 
+// True once the QMI8658 answered at boot. Declared in screens.h because the
+// UI reads it; owned here now that the game screen that used to define it is gone.
+bool g_imuOk = false;
+
 static bool s_fake = false;
 static float s_fakeAccel[3] = {0.0f, 0.0f, 1.0f};
 static float s_fakeGyro[3] = {0.0f, 0.0f, 0.0f};

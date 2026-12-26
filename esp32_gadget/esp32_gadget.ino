@@ -1,9 +1,9 @@
-// ESP32 Gadget - seven screens on a Waveshare ESP32-S3-LCD-1.47B.
+// ESP32 Gadget - four screens on a Waveshare ESP32-S3-LCD-1.47B.
 //
-// Screens: CLOCK, SLOT MACHINE, DODGE (ASCII game), NETWORK, MUSIC, BUDDY and
-// CONFIG (LCD and rear-LED brightness). One button drives everything: a short
-// press acts on the current screen and a one-second hold opens the picker, where
-// the owner's order and names apply.
+// Screens: NETWORK, MUSIC, BUDDY (Sofía's face, with the small clock in its
+// top-right HUD corner) and CONFIG (LCD and rear-LED brightness). One button
+// drives everything: a short press acts on the current screen and a one-second
+// hold opens the picker, where the owner's order and names apply.
 //
 // The serial console is a first-class part of the firmware, not debug leftovers.
 // The panel has no readable bus, so `dump` (an ASCII render of the framebuffer)
@@ -27,7 +27,6 @@
 #include "screens.h"
 #include "settings.h"
 #include "spotify.h"
-#include "weather.h"
 
 static ButtonFsm s_button;
 
@@ -36,8 +35,7 @@ static void drawSplash() {
   gfxTextCentered(26, 3, "ESP32", GFX_WHITE);
   gfxTextCentered(56, 3, "GADGET", gfxHex(0xFFD700));
   gfxHLine(40, 86, DISPLAY_W - 80, gfxHex(0x333333));
-  gfxTextCentered(96, 1, "RELOJ TRAGAMONEDAS METEORITOS RED MUSICA SOFIA CONFIG",
-                  gfxHex(0x8A8A8A));
+  gfxTextCentered(96, 1, "RED MUSICA SOFIA CONFIG", gfxHex(0x8A8A8A));
   gfxTextCentered(112, 1, "CONECTATE A ESTA RED:", gfxHex(0x7A8CA0));
   gfxTextCentered(124, 2, settingsGet().apSsid, GFX_WHITE);
   gfxTextCentered(146, 1, "MANTENE 1S: MENU DE PANTALLAS", gfxHex(0xFFD700));
@@ -89,9 +87,6 @@ void setup() {
   // El calendario tiene su propia tarea y su propio cliente TLS: no depende del
   // bridge y no comparte socket con Spotify ni con el long-poll de Sofía.
   calendarBegin();
-  // El clima también tiene su propia tarea y su propio cliente TLS: no comparte
-  // socket con el calendario ni con Spotify, y el vidrio sólo lee su snapshot.
-  weatherBegin();
   screensBegin();
   if (wakeAtBoot) buddyWakeBegin(millis());
 

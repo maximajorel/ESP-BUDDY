@@ -14,7 +14,7 @@
 #   3. `hint=` tiene que aparecer con un número cuando el bridge manda
 #      `sleep_hint`, y con `none/` cuando no.
 #   4. `cursor=` distinto de -1: el long-poll arrancó.
-screen 5
+screen 2
 sleep 1500
 buddysleep
 

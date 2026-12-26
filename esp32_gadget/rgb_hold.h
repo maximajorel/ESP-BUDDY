@@ -1,9 +1,8 @@
 // A steady colour that outranks the bead's base colour for a while, pure.
 //
-// The pixel already has three layers (jackpot celebration > pulse fade > base
-// colour). Neither of the two top layers can say "steadily green for two and a
-// half seconds": the celebration strobes casino colours and the pulse fades from
-// full to nothing. A finished study session needs exactly that steady hold, and
+// The pixel already has layers (hold > pulse fade > base colour). Neither of
+// the two top layers can say "steadily green for two and a half seconds": the
+// pulse fades from full to nothing. A finished study session needs exactly that steady hold, and
 // it has to survive the buddy's per-loop base colour, which repaints the pixel
 // every pass (buddy_led.cpp). Hence a fourth layer with its own tiny state and
 // its own host test, instead of a new branch inside rgbTick.

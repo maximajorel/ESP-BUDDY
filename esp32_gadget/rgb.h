@@ -2,8 +2,8 @@
 //
 // The bead is a single pixel, so every effect here is about colour and time
 // rather than motion across a strip. Screens use three layers, in priority
-// order: a jackpot celebration (slot machine wins), a short pulse (game
-// feedback), and the steady base colour.
+// order: a steady hold (study acknowledgement), a short pulse (feedback), and
+// the steady base colour.
 #pragma once
 
 #include <Arduino.h>
@@ -27,15 +27,12 @@ uint8_t rgbLevel();
 void rgbSetEffect(uint8_t effect);
 uint8_t rgbEffect();
 
-// Casino jackpot burst: gold/amber/crimson strobe for `durationMs`.
-void rgbCelebrate(uint32_t durationMs);
-
 // Brief highlight over the base colour, for example a red hit flash.
 void rgbPulse(uint8_t r, uint8_t g, uint8_t b, uint32_t durationMs);
 
-// A steady colour that outranks the base colour until it expires. Unlike a pulse
-// it does not fade and, unlike a celebration, it does not strobe: this is an
-// acknowledgement (the study session that just finished), not a light show.
+// A steady colour that outranks the base colour until it expires. Unlike a
+// pulse it does not fade: this is an acknowledgement (the study session that
+// just finished), not a light show.
 void rgbHold(uint8_t r, uint8_t g, uint8_t b, uint32_t durationMs);
 
 // Drives animated layers. Call once per loop.
@@ -47,7 +44,7 @@ void rgbTick();
 // the buddy's per-loop colour, which the next tick paints anyway.
 void rgbApplyNow();
 
-// True while a celebration or pulse is running.
+// True while a pulse or hold is running.
 bool rgbBusy();
 
 // Turns the bead dark without forgetting the configured colour, level or effect;

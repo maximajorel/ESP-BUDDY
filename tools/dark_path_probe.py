@@ -68,7 +68,7 @@ def loop_step(text):
 def main():
     port = serial.Serial(PORT, BAUD, timeout=0.2)
     pump(port, 6)
-    print(cmd(port, "screen 0"))          # RELOJ is in the stored mask
+    print(cmd(port, "screen 0"))          # RED is in the stored mask
     check("glass lit -> loop=5ms", loop_step(cmd(port, "temp")) == "5")
     print(cmd(port, "sleeptimer %d" % SHORT_S))
     print("=== esperando %d s a que se apague ===" % WAIT_S)

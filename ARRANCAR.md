@@ -84,8 +84,8 @@ $SKETCH = "C:\Users\Máximo Majorel\workspace\esp32\esp32_gadget"
 
 ## Qué está flasheado ahora
 
-**`esp32_gadget` v1.0.0** — reloj, tragamonedas, juego ASCII y pantalla de red,
-con panel de administración web. Verificado por serie (`tools/gadget_probe.log`).
+**`esp32_gadget` v1.0.0** — Red, Música, Sofía (con reloj chico en el HUD) y
+Config, con panel de administración web. Verificado por serie (`tools/gadget_probe.log`).
 Ver [`esp32_gadget/INSTALL.md`](esp32_gadget/INSTALL.md).
 
 El firmware de test precompilado de Waveshare se flashea así si querés volver

@@ -11,7 +11,7 @@
 # tarda ~1.5 s. Eso lo fija `tools/buddy_focus_test.cpp` en la compu.
 boot 4
 status
-screen 5
+screen 2
 sleep 800
 api POST /api/focus {"seconds":65}
 sleep 800

@@ -133,10 +133,9 @@ static const char *reasonHint(int reason) {
 static void printStatus() {
   char stamp[32];
   formatLocalTime(stamp, sizeof(stamp));
-  uint8_t lat, up;
-  int8_t sign, signY;
-  uint8_t gain;
-  gameGetSteer(&lat, &up, &sign, &signY, &gain);
+  SteerCalibration cal = settingsGetSteerCalibration();
+  uint8_t lat = cal.latAxis, up = cal.upAxis, gain = cal.gain;
+  int8_t sign = cal.sign, signY = cal.signY;
 
   const NetStatus &st = netStatus();
   txReliable(true);
@@ -169,9 +168,6 @@ static void printStatus() {
                 (int)st.staRssi);
   Serial.printf("time        %s  tz=%+d\n", stamp,
                 (int)settingsGet().tzOffsetHours);
-  Serial.printf("scores      game=%lu slot=%u\n",
-                (unsigned long)settingsGet().gameHighScore,
-                (unsigned)settingsGet().slotHighScore);
   Serial.printf("heap        %lu free, psram %lu free\n",
                 (unsigned long)ESP.getFreeHeap(),
                 (unsigned long)ESP.getFreePsram());
@@ -221,23 +217,19 @@ static void printHelp() {
   Serial.println("commands:");
   Serial.println("  help                       this list");
   Serial.println("  status                     device state");
-  Serial.println("  screen <0-6>               reloj, tragamonedas, meteoritos, red, musica, sofia, config");
+  Serial.println("  screen <0-3>               red, musica, sofia, config");
   Serial.println("  press [ms]                 synthetic short press (default 120)");
   Serial.println("  doubletap                  two quick short presses, routed to the current screen");
   Serial.println("  tap                        short press without button timing");
-  Serial.println("  setship <col> <row>        mueve la nave (pruebas de punteria)");
   Serial.println("  closemenu                  cierra el menu de pantallas");
-  Serial.println("  gameage <s>                adelanta el reloj del juego (pruebas)");
-  Serial.println("  spawnenemy                 crea un caza ahora (pruebas)");
   Serial.println("  longpress                  1s hold without button timing");
   Serial.println("  hold                       synthetic 1s hold: abre/entra el menu");
   Serial.println("  orient <0-3>               landscape rotation onto the panel (pins it)");
   Serial.println("  rot [auto|0-3|lock on|off] automatic rotation, a pinned image, or the lock");
-  Serial.println("  steer <lat> <up> <sign> <signY> <gain>  ejes del juego (0..2, x/y/z)");
+  Serial.println("  steer <lat> <up> <sign> <signY> <gain>  ejes de inclinacion (0..2, x/y/z)");
   Serial.println("  steercal                   borra la calibracion (se rehace en CONFIG)");
   Serial.println("  imufake <ax> <ay> <az> <gx> <gy> <gz>   sensor simulado");
   Serial.println("  imureal                    vuelve al sensor real");
-  Serial.println("  gamestate                  estado, nave, puntaje, nivel, meteoritos y cazas");
   Serial.println("  imu                        one sensor reading");
   Serial.println("  temp                       consumo y estado: CPU, heap, radios, backlight y LED (sin sensor térmico: cuelga la placa)");
   Serial.println("  ap [auto|on|off]           si el punto de acceso emite (auto: se apaga con la red de casa)");
@@ -640,24 +632,10 @@ static void handleCommand(char *line) {
     Serial.printf("screen -> %s\n", screenName((uint8_t)index));
     return;
   }
-  if (!strcmp(argv[0], "gameage") && argc > 1) {
-    gameSetAgeSeconds((uint32_t)atoi(argv[1]));
-    Serial.printf("game age -> %ds\n", atoi(argv[1]));
-    return;
-  }
-  if (!strcmp(argv[0], "spawnenemy")) {
-    Serial.println(gameSpawnEnemyForTest() ? "enemy spawned" : "no spawn");
-    return;
-  }
   if (!strcmp(argv[0], "closemenu")) {
     // Test hook: the picker is modal and `screen` does not dismiss it.
     screensMenuClose();
     Serial.println("menu closed");
-    return;
-  }
-  if (!strcmp(argv[0], "setship") && argc > 2) {
-    gameSetShip((float)atof(argv[1]), (float)atof(argv[2]));
-    Serial.printf("ship -> %.2f,%.2f\n", gameShipColumn(), gameShipRow());
     return;
   }
   if (!strcmp(argv[0], "doubletap")) {
@@ -737,23 +715,25 @@ static void handleCommand(char *line) {
     return;
   }
   if (!strcmp(argv[0], "steer")) {
-    uint8_t lat, up;
-    int8_t sign, signY;
-    uint8_t gain;
-    gameGetSteer(&lat, &up, &sign, &signY, &gain);
+    SteerCalibration cal = settingsGetSteerCalibration();
+    uint8_t lat = cal.latAxis, up = cal.upAxis, gain = cal.gain;
+    int8_t sign = cal.sign, signY = cal.signY;
     if (argc > 1) lat = (uint8_t)atoi(argv[1]);
     if (argc > 2) up = (uint8_t)atoi(argv[2]);
     if (argc > 3) sign = (int8_t)atoi(argv[3]);
     if (argc > 4) signY = (int8_t)atoi(argv[4]);
     if (argc > 5) gain = (uint8_t)atoi(argv[5]);
-    gameSetSteer(lat, up, sign, signY, gain);
+    if (!settingsSetSteerValues(lat, up, sign, signY, gain)) {
+      Serial.println("steer: ejes invalidos (0..2, distintos)");
+      return;
+    }
     Serial.printf("steer lat=%u up=%u sign=%d signY=%d gain=%u\n",
                   (unsigned)lat, (unsigned)up, (int)sign, (int)signY,
                   (unsigned)gain);
     return;
   }
   if (!strcmp(argv[0], "steercal")) {
-    gameInvalidateCalibration();
+    settingsResetSteerCalibration();
     screensGoTo(SCREEN_SETTINGS);
     configStartCalibration();
     Serial.println("calibracion borrada: wizard abierto en CONFIG");
@@ -772,23 +752,6 @@ static void handleCommand(char *line) {
   if (!strcmp(argv[0], "imureal")) {
     imuSetFake(nullptr, nullptr, false);
     Serial.println("imu real");
-    return;
-  }
-  if (!strcmp(argv[0], "shippos") || !strcmp(argv[0], "gamestate")) {
-    uint32_t score, level;
-    int meteors = 0, bullets = 0, enemies = 0, enemyShots = 0;
-    gameGetStats(&score, &level, &meteors, &bullets, &enemies, &enemyShots);
-    Serial.printf(
-        "state %s  ship %.2f,%.2f  score %lu  level %lu  meteors %d  shots %d  "
-        "enemies %d  enemyShots %d\n",
-        gameStateName(), gameShipColumn(), gameShipRow(),
-        (unsigned long)score, (unsigned long)level, meteors, bullets, enemies,
-        enemyShots);
-    for (int i = 0; i < enemies; i++) {
-      Serial.printf("  enemy %d at x=%.2f vx=%.2f hp=%d/%d\n", i,
-                    gameEnemyColumn(i), gameEnemyDrift(i), gameEnemyHp(i),
-                    gameEnemyMaxHp(i));
-    }
     return;
   }
   if (!strcmp(argv[0], "bl") && argc > 1) {

@@ -115,8 +115,8 @@ void gfxCircle(int cx, int cy, int r, uint16_t color) {
   }
 }
 
-// Even-odd scanline fill. The slot machine symbols are polygons, and drawing
-// them from a vertex list keeps the source readable next to the sprite shape.
+// Even-odd scanline fill, kept for general polygon use. Drawing from a vertex
+// list keeps the source readable next to the shape that uses it.
 void gfxFillPolygon(const int *xs, const int *ys, int n, uint16_t color) {
   if (n < 3 || n > 16) return;
 

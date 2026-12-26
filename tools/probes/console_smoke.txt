@@ -13,7 +13,7 @@ rot
 rot lock off
 rot auto
 steer 1 2 -1 1 100
-order 5 0 4 2 1 3 6
+order 2 0 1 3
 bl 100
 rgb 0 0 0 65
 tz -3
@@ -29,6 +29,6 @@ fonttest 0 2
 parsetest
 fbpix 10 20 4 2
 api GET /api/status
-screen 6
+screen 3
 sleep 400
 dump 4

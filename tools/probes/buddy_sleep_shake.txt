@@ -5,7 +5,7 @@
 # despierta la cara sin esperar al bridge. Las tres lecturas seguidas existen para
 # separar "no hubo estímulo" de "el estímulo fue hace rato": si el reloj quedó en
 # cero, siguió en cero, y después vuelve a crecer, el camino está entero.
-screen 5
+screen 2
 sleep 1200
 buddysleep
 imu

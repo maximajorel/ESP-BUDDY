@@ -47,12 +47,6 @@ COMPANION_SOURCES = {
         "url_codec.cpp",
     ],
     "calendar_write_test": ["calendar_write.cpp", "url_codec.cpp"],
-    "weather_core_test": [
-        "weather_code.cpp",
-        "weather_parse.cpp",
-        "weather_url.cpp",
-        "url_codec.cpp",
-    ],
     "url_codec_test": ["url_codec.cpp"],
 }
 
@@ -74,7 +68,6 @@ ARDUINOJSON_TESTS = {
     "calendar_events_test",
     "calendar_month_test",
     "calendar_write_test",
-    "weather_core_test",
 }
 
 

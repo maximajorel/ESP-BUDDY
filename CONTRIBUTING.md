@@ -16,7 +16,7 @@ las preguntas:
 
 ## Qué es y qué no es
 
-- **Es** el firmware de un gadget personal (siete pantallas, un botón, panel web)
+- **Es** el firmware de un gadget personal (cuatro pantallas, un botón, panel web)
   más una app de bandeja en Tauri y las herramientas para probarlos.
 - **No es** una librería ni un producto con soporte. No hay `LICENSE` en el
   repositorio: el código es del dueño, así que preguntá antes de reutilizarlo.
@@ -82,7 +82,7 @@ regla de acceso que el firmware**; si no, la prueba sin placa miente.
 
 Los tests puros corren con `g++` porque la lógica está separada a propósito:
 `rotation_policy.h`, `buddy_face.h`, `display_blit.h`, `config_value.h`,
-`calendar_parse.cpp`, `weather_parse.cpp` y compañía no incluyen `Arduino.h`. Si
+`calendar_parse.cpp`, `buddy_clock.h` y compañía no incluyen `Arduino.h`. Si
 tu regla nueva necesita `Arduino.h` para compilar, la regla no está aislada.
 
 ## Probar con la placa
@@ -191,7 +191,7 @@ descubre:
 |---|---|
 | Autenticación y rutas públicas (`admin_auth.cpp`) | Decide qué pide sesión. Las excepciones son nominales y exactas; una barra de más tiene que volver a pedir sesión. |
 | Credenciales y tokens (NVS, OAuth de Google/Spotify) | Un token filtrado o mal guardado no se puede deshacer. El firmware guarda sal + hash, nunca contraseñas. |
-| Claves de NVS | Agregar un campo al blob `cfg` obliga a versionarlo. Un valor nuevo va a su propia clave; una feature con credenciales o preferencias propias usa su namespace (`calendar`, `weather`). |
+| Claves de NVS | Agregar un campo al blob `cfg` obliga a versionarlo. Un valor nuevo va a su propia clave; una feature con credenciales o preferencias propias usa su namespace (`calendar`). |
 | Migraciones de datos guardados en el equipo | Un blob viejo tiene que seguir leyéndose; no hay forma de recuperar lo que se sobrescribió. |
 | Escrituras al calendario (`If-Match`/`etag`) | Sin `etag` se pisa un cambio ajeno. Un `412` es el resultado correcto, no un bug. |
 | `build_opt.h` | Sólo acepta flags: un comentario ahí rompe el build. |

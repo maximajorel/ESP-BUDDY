@@ -21,10 +21,8 @@ cámara es el comando `dump`, que escribe el framebuffer en ASCII.
 | `rotation.txt` | Modo automático, bloqueo e imagen fijada. |
 | `rot_auto_check.txt` | La política automática con `imufake`: gira en el agarre parado y en el de costado, y un rolido de timón no la mueve. |
 | `rotation_restore.txt` | Devuelve el equipo al estado de arranque tras la prueba. |
-| `steer_calibration.txt` | Calibración de ejes del juego con `imufake`. |
+| `steer_calibration.txt` | Calibración de inclinación con `imufake`. |
 | `steer_swap.txt` | Intercambio de ejes desde la API. |
-| `game_fire.txt` | Disparos y estado del juego. |
-| `game_difficulty.txt` | Curva de dificultad con el paso del tiempo. |
 | `wifi_recovery.txt` | Credenciales incorrectas y `wifi/forget`. |
 | `imu.txt` | Lecturas crudas del sensor. |
 | `hardening_verify.txt` | Humo después de flashear: arranque, `help`, estado, CONFIG y API. |
@@ -42,7 +40,6 @@ cámara es el comando `dump`, que escribe el framebuffer en ASCII.
 | `calendario_local.txt` | El calendario local sin Google ni NTP: `calendar fake` inyecta eventos a 20, 2 y -1 minutos, se verifica la fase en `calendar` y el estado `upcoming` en `/api/status`, y `dump 4` muestra la cara y el título. |
 | `buddy_wake.txt` | El despertar de arranque, repetido con `wake`: negro, la ranura que crece, el ojo entero, el sacudón y la sonrisa, medidos con `buddydraw` (`open`, `glow`) y `dump`. |
 | `buddy_ball.txt` | La cara feliz con squircle y curva bajo los ojos, la pelotita roja empujada por `imufake`, sus rebotes y el doble toque que la prende y apaga. Requiere el bridge en idle. |
-| `console_smoke.txt` | Ejercita todos los comandos de consola que movió el refactor (toques, menú, rotación, ejes, LED, buddy, IMU falso, assets, fuente, parser y framebuffer). Deja el reloj en 12 h si el doble toque entra: volvé a tocarlo en RELOJ para restaurar 24 h. |
-| `all_screens.txt` | `dump` de las siete pantallas, una por una. |
+| `console_smoke.txt` | Ejercita todos los comandos de consola que movió el refactor (toques, menú, rotación, ejes, LED, buddy, IMU falso, assets, fuente, parser y framebuffer).  |
+| `all_screens.txt` | `dump` de las cuatro pantallas, una por una. |
 | `ap_policy.txt` | La política del punto de acceso: arranca arriba, se apaga solo a los 30 s de enlace de casa probado, y `ap on`/`off`/`auto` lo levantan y lo bajan desde la consola sin tirar el enlace STA. Requiere el WiFi de casa configurado. |
-| `clima_reloj.txt` | El clima en el reloj: `detect` resuelve el lugar por IP, Open-Meteo responde, `screen 0` deja el reloj en 24 h y dos `tap` con `dump` muestran la cara de clima y la vuelta al reloj. Requiere WiFi de casa. |

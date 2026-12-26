@@ -8,6 +8,7 @@
 #include "config_value.h"
 #include "display.h"
 #include "rotation_policy.h"
+#include "screen_layout.h"
 #include "screen_sleep.h"
 
 static Preferences s_prefs;
@@ -54,10 +55,70 @@ void settingsResetDefaults() {
   s.clock24h = true;
 }
 
+// One-time move from the seven-screen layout to the four-screen one.
+//
+// The old ids 0..2 (Reloj, Tragamonedas, Meteoritos) disappeared and the rest
+// moved down by three. Order, per-screen names and the auto-off mask are all
+// keyed by screen id in NVS, so they have to move together before the picker
+// reads them: otherwise a stored name for Reloj would rename RED, and the sleep
+// mask would put MUSICA to sleep instead of the network screen. `scrV` makes the
+// migration run once and never touch keys written by the new layout.
+static void migrateScreenLayout() {
+  if (s_prefs.getUChar("scrV", 0) == SCREEN_LAYOUT_VERSION) return;
+
+  uint8_t oldOrder[SCREEN_LAYOUT_OLD_COUNT];
+  if (s_prefs.getBytesLength("order") == SCREEN_LAYOUT_OLD_COUNT &&
+      s_prefs.getBytes("order", oldOrder, sizeof(oldOrder)) ==
+          sizeof(oldOrder)) {
+    uint8_t newOrder[SCREEN_LAYOUT_COUNT];
+    if (screenLayoutMigrateOrder(oldOrder, SCREEN_LAYOUT_OLD_COUNT, newOrder,
+                                 SCREEN_LAYOUT_COUNT)) {
+      s_prefs.putBytes("order", newOrder, SCREEN_LAYOUT_COUNT);
+    } else {
+      s_prefs.remove("order");
+    }
+  }
+
+  char names[SCREEN_LAYOUT_COUNT][SCREEN_NAME_MAX + 1];
+  bool hasName[SCREEN_LAYOUT_COUNT] = {false};
+  for (uint8_t i = 0; i < SCREEN_LAYOUT_COUNT; i++) {
+    names[i][0] = '\0';
+    char key[8];
+    snprintf(key, sizeof(key), "sn%d", screenLayoutNameSource(i));
+    size_t got = s_prefs.getBytesLength(key);
+    if (got == 0 || got > SCREEN_NAME_MAX) continue;
+    if (s_prefs.getBytes(key, names[i], got) != got) continue;
+    names[i][got] = '\0';
+    char cleaned[SCREEN_NAME_MAX + 1];
+    if (screenNameClean(names[i], cleaned, sizeof(cleaned))) {
+      snprintf(names[i], sizeof(names[i]), "%s", cleaned);
+      hasName[i] = true;
+    }
+  }
+  for (uint8_t i = 0; i < 10; i++) {
+    char key[8];
+    snprintf(key, sizeof(key), "sn%u", (unsigned)i);
+    s_prefs.remove(key);
+  }
+  for (uint8_t i = 0; i < SCREEN_LAYOUT_COUNT; i++) {
+    if (!hasName[i]) continue;
+    char key[8];
+    snprintf(key, sizeof(key), "sn%u", (unsigned)i);
+    s_prefs.putBytes(key, names[i], strlen(names[i]));
+  }
+
+  if (s_prefs.getBytesLength("slpMask") == 1) {
+    uint8_t oldMask = s_prefs.getUChar("slpMask", 0);
+    s_prefs.putUChar("slpMask", screenLayoutMigrateMask(oldMask));
+  }
+  s_prefs.putUChar("scrV", SCREEN_LAYOUT_VERSION);
+}
+
 void settingsBegin() {
   settingsResetDefaults();
 
   if (!s_prefs.begin("gadget", false)) return;
+  migrateScreenLayout();
 
   s_uiColor = s_prefs.getUInt("uiClr", SETTINGS_UI_COLOR_DEFAULT) & 0xFFFFFFu;
   s_buddyEyeColor =
@@ -182,10 +243,11 @@ bool settingsSetLcdBrightness(uint8_t percent) {
   return settingsSave();
 }
 
-// Clock (0) and network (3) are the screens that are just ambient information;
-// slot, game and music stay dark-free because they are being used.
+// Network (0) is the only screen that is just ambient information now; Sofía
+// owns the clock in her HUD, and MUSICA/CONFIG stay dark-free because they are
+// being used.
 #define SCREEN_TIMEOUT_DEFAULT_SEC 120
-#define SCREEN_TIMEOUT_DEFAULT_MASK 0x09
+#define SCREEN_TIMEOUT_DEFAULT_MASK 0x01
 
 ScreenTimeout settingsGetScreenTimeout() {
   ScreenTimeout t;
@@ -232,6 +294,40 @@ void settingsSetSteerCalibration(const SteerCalibration &cal) {
   s_prefs.putBool("stValid", cal.valid);
   s_prefs.putFloat("stBase", cal.baseline);
   s_prefs.putFloat("stBaseY", cal.baselineY);
+}
+
+bool settingsSetSteerValues(uint8_t latAxis, uint8_t upAxis, int8_t sign,
+                            int8_t signY, uint8_t gain) {
+  if (latAxis > 2 || upAxis > 2 || latAxis == upAxis) return false;
+  SteerCalibration cal = settingsGetSteerCalibration();
+  cal.latAxis = latAxis;
+  cal.upAxis = upAxis;
+  cal.sign = sign < 0 ? -1 : 1;
+  cal.signY = signY < 0 ? -1 : 1;
+  cal.gain = gain == 0 ? 100 : gain;
+  cal.valid = true;
+  settingsSetSteerCalibration(cal);
+  return true;
+}
+
+void settingsResetSteerCalibration() {
+  SteerCalibration cal = settingsGetSteerCalibration();
+  cal.valid = false;
+  cal.baseline = 0.0f;
+  cal.baselineY = 0.0f;
+  settingsSetSteerCalibration(cal);
+}
+
+void settingsSwapSteerAxis() {
+  SteerCalibration cal = settingsGetSteerCalibration();
+  uint8_t other = (uint8_t)(3 - cal.latAxis - cal.upAxis);
+  if (other > 2 || other == cal.upAxis) return;
+  cal.latAxis = other;
+  // Both baselines belong to the axes of the previous calibration.
+  cal.baseline = 0.0f;
+  cal.baselineY = 0.0f;
+  cal.valid = true;
+  settingsSetSteerCalibration(cal);
 }
 
 // --- screen order -----------------------------------------------------------

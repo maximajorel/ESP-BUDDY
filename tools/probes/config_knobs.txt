@@ -1,5 +1,5 @@
 boot 4
-screen 6
+screen 3
 sleep 500
 dump 4
 tap

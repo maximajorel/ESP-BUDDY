@@ -11,7 +11,7 @@
 #include <stdint.h>
 
 // Longest stored name in bytes, NUL excluded. Twelve characters still fit the
-// picker at scale 3 ("TRAGAMONEDAS" is exactly that long).
+// picker at scale 3; a longer custom name degrades to scale 2.
 #define SCREEN_NAME_MAX 12
 
 // Returns the byte length of the UTF-8 sequence starting at `lead`, or 0 when the

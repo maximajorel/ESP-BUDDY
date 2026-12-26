@@ -29,12 +29,12 @@ struct Settings {
   char apPass[SETTINGS_AP_PASS_MAX + 1];
   int8_t tzOffsetHours;
   uint8_t brightness;   // 0..100
+  // Deprecated: the slot machine and the meteoritos game were removed, and the
+  // clock is a fixed 24h face in Sofía's HUD. The fields stay in the blob on
+  // purpose. `cfg` is migrated by its size, so dropping a field would make every
+  // stored credential unreadable and the board would boot with factory defaults.
   uint16_t slotHighScore;
   uint32_t gameHighScore;
-  // Deprecated: the clock is always 24-hour now and the short press shows the
-  // weather instead. The field stays in the blob on purpose. `cfg` is migrated
-  // by its size, so dropping a field would make every stored credential
-  // unreadable and the board would boot with factory defaults.
   bool clock24h;
 };
 
@@ -132,6 +132,16 @@ void settingsSetScreenTimeout(const ScreenTimeout &t);
 
 SteerCalibration settingsGetSteerCalibration();
 void settingsSetSteerCalibration(const SteerCalibration &cal);
+// Hand-edited values from the panel/console; validates the axes and marks the
+// calibration as usable. Used by the ball's gravity.
+bool settingsSetSteerValues(uint8_t latAxis, uint8_t upAxis, int8_t sign,
+                            int8_t signY, uint8_t gain);
+// Forgets the baselines and marks the calibration as pending (the CONFIG wizard
+// rebuilds it). The opposite of settingsSetSteerValues; used by `steercal` and
+// `/api/steer/reset`.
+void settingsResetSteerCalibration();
+// Swaps the lateral axis for the other in-plane axis.
+void settingsSwapSteerAxis();
 
 // Rear LED bead intensity, 0..255. Its own key for the same reason as the
 // orientation: the settings blob layout never changes. The default is the level

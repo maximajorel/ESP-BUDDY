@@ -12,7 +12,7 @@
 #include "settings.h"
 #include "text_fold.h"
 
-static uint8_t s_current = SCREEN_CLOCK;
+static uint8_t s_current = SCREEN_NETWORK;
 static uint16_t s_holdPermille = 0;
 
 // Screen picker. A hold opens it with the names big and centred; a tap moves the
@@ -40,8 +40,7 @@ static bool s_repaintPush = false;
 // Names shipped with the firmware. The owner can rename any screen from the web
 // panel; an absent NVS override falls back to these.
 static const char *const SCREEN_DEFAULT_NAMES[SCREEN_COUNT] = {
-    "RELOJ", "TRAGAMONEDAS", "METEORITOS", "RED", "MUSICA", "SOFIA",
-    "CONFIG"};
+    "RED", "MUSICA", "SOFIA", "CONFIG"};
 
 // Names currently in use, indexed by screen id (not by pick position).
 static char s_names[SCREEN_COUNT][SCREEN_NAME_MAX + 1];
@@ -105,7 +104,6 @@ bool screensSetOrder(const uint8_t *order) {
 }
 
 void screensBegin() {
-  gameInit();
   buddyBegin();
   loadOrder();
   loadNames();
@@ -141,9 +139,6 @@ void screensGoTo(uint8_t index) {
   s_holdPermille = 0;
   s_repaintPush = false;
   switch (s_current) {
-    case SCREEN_CLOCK: clockEnter(); break;
-    case SCREEN_SLOT: slotEnter(); break;
-    case SCREEN_GAME: gameEnter(); break;
     case SCREEN_NETWORK: netEnter(); break;
     case SCREEN_MUSIC: musicEnter(); break;
     case SCREEN_BUDDY: buddyEnter(); break;
@@ -190,8 +185,8 @@ static void drawMenu() {
   // and in the API, but the glass shows the folded form ("MUSICA").
   char folded[SCREEN_NAME_MAX + 1];
   textFoldAscii(name, folded, sizeof(folded));
-  // Scale 3 fits every name ("TRAGAMONEDAS" is the longest at 12 characters);
-  // a longer one degrades to scale 2 instead of running off the edge.
+  // Scale 3 fits every built-in name ("CONFIG" is the longest at 6 characters);
+  // a longer custom one degrades to scale 2 instead of running off the edge.
   int scale = (gfxTextWidth(3, folded) <= DISPLAY_W - 12) ? 3 : 2;
   int w = gfxTextWidth(scale, folded);
   int h = 7 * scale;
@@ -239,8 +234,7 @@ static void maybeSleep(uint32_t nowMs) {
   ScreenTimeout timeout = settingsGetScreenTimeout();
   if (timeout.seconds == 0) return;
   if (!screenSleepIncluded(timeout.mask, s_current)) return;
-  if ((s_current == SCREEN_GAME && gameWantsScreenOn()) ||
-      (s_current == SCREEN_SETTINGS && configWizardActive()) ||
+  if ((s_current == SCREEN_SETTINGS && configWizardActive()) ||
       buddyFocusHoldsScreenOn(nowMs)) {
     // Running, measuring a calibration, or studying: the owner is busy, not
     // idle.
@@ -279,8 +273,7 @@ bool screensTick(uint32_t nowMs, uint16_t holdPermille) {
   // screen is known.
   // A game in progress and the CONFIG calibration wizard both own the tilt: the
   // image must not follow the sensor while someone is deliberately tilting it.
-  rotationSetHeld((s_current == SCREEN_GAME && gameWantsScreenOn()) ||
-                  (s_current == SCREEN_SETTINGS && configWizardActive()));
+  rotationSetHeld(s_current == SCREEN_SETTINGS && configWizardActive());
 
   // The boot wake owns the glass while it runs: it is checked before the sleep
   // state, the pushed repaint and the picker, because a screen, a menu or the
@@ -317,9 +310,6 @@ bool screensTick(uint32_t nowMs, uint16_t holdPermille) {
     return true;
   }
   switch (s_current) {
-    case SCREEN_CLOCK: changed = clockTick(nowMs); break;
-    case SCREEN_SLOT: changed = slotTick(nowMs); break;
-    case SCREEN_GAME: changed = gameTick(nowMs); break;
     case SCREEN_NETWORK: changed = netTick(nowMs); break;
     case SCREEN_MUSIC: changed = musicTick(nowMs); break;
     case SCREEN_BUDDY: changed = buddyTick(nowMs); break;
@@ -353,9 +343,6 @@ void screensShortPress() {
     return;
   }
   switch (s_current) {
-    case SCREEN_CLOCK: clockShortPress(); break;
-    case SCREEN_SLOT: slotShortPress(); break;
-    case SCREEN_GAME: gameShortPress(); break;
     case SCREEN_NETWORK: netShortPress(); break;
     case SCREEN_MUSIC: musicShortPress(); break;
     case SCREEN_BUDDY: buddyShortPress(); break;

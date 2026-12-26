@@ -1,23 +1,20 @@
 # ESP32 Gadget — cómo instalarlo
 
 Un solo firmware para la **Waveshare ESP32-S3-LCD-1.47B** que convierte la placa
-en un equipo con siete pantallas y un panel de administración web:
+en un equipo con cuatro pantallas y un panel de administración web:
 
 | Pantalla | Qué hace |
 |---|---|
-| **Reloj** | Hora digital (GMT-3, Tucumán, Argentina) en fondo negro, dígitos blancos de siete segmentos. |
-| **Tragamonedas** | Juego de casino con botón físico. Al ganar, la luz RGB de atrás hace una celebración. |
-| **Meteoritos** | Juego ASCII de naves y meteoritos, con movimiento libre en dos ejes por sensor. Guarda el récord. |
 | **Red** | Muestra el nombre y la contraseña del WiFi del equipo, y la dirección del panel web. |
 | **Música** | Qué estás escuchando en Spotify: carátula, tema, artista y progreso. Necesita que conectes el equipo a tu WiFi y autorices tu cuenta una vez. |
-| **Sofía** | Buddy companion: una cara procedural que reacciona a lo que hace Hermes (pensando, trabajando, esperando, error, listo) a través de su bridge local, y al giroscopio si la sacudís. |
-| **Config** | Brillo del LCD, brillo del LED trasero, rotación de la imagen y bloqueo, sin tocar el panel web. Los valores quedan guardados en el equipo. |
+| **Sofía** | Buddy companion: una cara procedural que reacciona a lo que hace Hermes (pensando, trabajando, esperando, error, listo) a través de su bridge local, y al giroscopio si la sacudís. En la esquina superior derecha lleva el reloj chico en 24 h; los avisos de estado ocupan ese rincón mientras están activos. |
+| **Config** | Brillo del LCD, brillo del LED trasero, rotación de la imagen, bloqueo y calibración de inclinación para la pelotita de Sofía, sin tocar el panel web. Los valores quedan guardados en el equipo. |
 
 Todo se maneja con **un solo botón**: el **BOOT**.
 
 La interfaz del equipo y del panel está **en español**.
 
-- **Toque corto** → interactúa con la pantalla actual (girar el tragamonedas, disparar, cambiar el reloj a 12/24 h, reintentar el WiFi).
+- **Toque corto** → interactúa con la pantalla actual (reintentar el WiFi, cambiar de tema, calentar la pelotita).
 - **Mantener 1 segundo** → abre el **menú de pantallas**, con el nombre grande y centrado.
   Dentro del menú: **un toque** pasa a la siguiente, **mantener 1 segundo** entra a la que está
   seleccionada. Una barra dorada abajo muestra cuánto falta para que se abra (o para entrar).
@@ -180,7 +177,6 @@ La contraseña de fábrica es **`12345678`**.
 | Usuario del panel | el `ADMIN_USER` del `.env` (o `admin` si compilaste sin `.env`) |
 | Contraseña del panel | el `ADMIN_PASS` del `.env` (o `admin`, que el panel obliga a cambiar) |
 | Zona horaria | `-3` (Tucumán, sin horario de verano) |
-| Récords | vacíos |
 
 Estos datos se ven siempre en la **pantalla RED**, y también se pueden cambiar
 desde el panel.
@@ -248,39 +244,9 @@ otra vez, o pedile a tu router que le reserve siempre la misma dirección a la M
 
 ## 7. Cómo se usa cada pantalla
 
-### Reloj
-
-- Dígitos de siete segmentos, fondo negro, texto blanco.
-- Sin encabezado ni barra de segundos: sólo la hora, grande, y la fecha debajo.
-- Los segmentos apagados no se dibujan; no hay marco ni adornos alrededor.
-- **Toque corto**: alterna 12 h / 24 h.
-- El punto de los dos puntos parpadea una vez por segundo para mostrar que el reloj está vivo.
-- Si todavía no hay hora, muestra `SIN HORA TODAVIA` en vez de una hora falsa.
-
-### Tragamonedas
-
-- **Toque corto**: gira. Cada tirada cuesta 10 créditos; arrancás con 100.
-- Si te quedás sin créditos, un toque te suma 50 (la máquina nunca se traba).
-- Tres iguales pagan según el símbolo (el 7 paga 500); dos iguales pagan 20.
-- Al ganar, la luz RGB de atrás hace una celebración con los colores del casino, y
-  el marco del carrete parpadea en pantalla. Tres sietes es **JACKPOT**.
-- El mejor premio se guarda aunque apagues el equipo.
-
-### Meteoritos
-
-- **Toque corto**: disparar; en la pantalla de inicio o de fin, empezar o volver a jugar.
-- **Calibración de la inclinación**: se hace desde **CONFIG → CALIBRAR** (§9). El juego ya no la pide; si nunca calibraste, la pantalla de inicio muestra el aviso y el juego arranca con los ejes guardados (o los de fábrica).
-- Incliná el equipo para mover la nave por todo el espacio: izquierda/derecha y arriba/abajo; los meteoritos caen de arriba.
-- Cada 10 segundos sube el nivel: los meteoritos caen más rápido y aparecen más seguido.
-- **Cazas enemigos**: aparece uno cada tanto (el primero a los 6 segundos), se mueven de costado por la franja de arriba y **disparan hacia abajo**. Sólo los destruye **tu disparo** (150 puntos); sus balas y su cuerpo terminan la partida.
-- Los cazas tienen **barra de vida**: en el nivel 1 caen de un disparo y cada dos niveles necesitan uno más, hasta 6. La barra aparece arriba del caza y se va vaciando con cada impacto.
-- Cuanto más alto el nivel, los cazas **disparan más seguido** y sus balas **caen más rápido**.
-- Sumás puntos por sobrevivir y 20–50 por cada meteorito destruido.
-- Al chocar termina la partida y se guarda el **récord**.
-
 ### Sofía
 
-- Una cara procedural: ojos, cejas y boca; parpadea y mira.
+- Una cara procedural: ojos (sin cejas ni boca); parpadea y mira. En la esquina superior derecha, chiquito, el reloj en 24 h; cuando hay un aviso de estado (pensando, listo, evento, enlace caído) ese aviso reemplaza al reloj mientras dura.
 - Reacciona al estado del bridge de Hermes: `EN CALMA`, `PENSANDO`, `TRABAJANDO`, `ESPERANDO`, `ERROR`, `LISTO`.
 - Si el bridge no contesta, en lugar de los ojos aparece el **ícono de WiFi con un `!`** que late: la cara no tiene nada que mostrar y unos ojos apagados se leían como aburrimiento. En el panel, **Sofía → Enlace** dice el motivo: sin hora sincronizada, certificado rechazado, bloqueado por Cloudflare, token rechazado o sin respuesta.
 - Si todavía no configuraste la URL o el token, la cara se queda en calma y atenuada: no es una falla, es que falta emparejarla.
@@ -375,22 +341,20 @@ computadora el menú queda fijo a la izquierda.
 | Sección | Para qué sirve |
 |---|---|
 | **Aplicaciones** (primera) | Elegís qué se ve en la pantalla del equipo tocando una tarjeta; la activa queda marcada como **Ahora**. Debajo, plegado, está **Nombres y orden del menú**: escribís el nombre de cada pantalla (hasta 12 letras, se ve igual en la lista y en el equipo) y las movés con las flechas — ese orden es el que recorre el botón—; ambos cambios quedan guardados. |
-| **Pantalla** | Brillo, color de la interfaz, rotación automática (o fija), bloqueo de la rotación, reloj en 12/24 h, **Usar la hora de este teléfono** para ponerlo en hora sin internet y el **apagado automático** de la pantalla y la luz. |
+| **Pantalla** | Brillo, color de la interfaz, rotación automática (o fija), bloqueo de la rotación, **Usar la hora de este teléfono** para poner el reloj en hora sin internet y el **apagado automático** de la pantalla y la luz. |
 | **Luz RGB** | Intensidad en porcentaje (0 a 100, queda guardada en el equipo), color y modo (fijo, arcoíris, apagada) de la luz de atrás. Si **Sofía** está configurada, ella usa esa luz como luz de estado: la tarjeta lo dice y deja solo la intensidad, porque el color y el modo los decide el bridge. |
-| **Juegos** | Récords, borrarlos, **recalibrar los controles** del juego de meteoritos (te lleva a CONFIG y abre el wizard) y corregir los ejes si la nave va al revés. |
 | **Música** | Los pasos para conectar Spotify (crear la app, el Redirect URI, el Client ID) y el estado en vivo: si falta el Client ID, si falta autorizar, o qué está sonando. |
-| **Red** | **WiFi de casa**: busca redes, elegís la tuya, ponés la clave y guardás; con eso el reloj se pone en hora solo. Si te equivocaste de clave, **Olvidar red** borra las credenciales sin tocar los récords. **Punto de acceso**: cambia el nombre y la clave de la red que crea el equipo (lo que se ve en la pantalla RED); mínimo 8 caracteres. |
+| **Red** | **WiFi de casa**: busca redes, elegís la tuya, ponés la clave y guardás; con eso el equipo se pone en hora solo. Si te equivocaste de clave, **Olvidar red** borra las credenciales sin tocar el punto de acceso. **Punto de acceso**: cambia el nombre y la clave de la red que crea el equipo (lo que se ve en la pantalla RED); mínimo 8 caracteres. |
 | **Sofía** | URL del bridge (tu LAN por `http://` o una URL pública por `https://`) y token, estado en vivo del buddy con el motivo del enlace cuando falla, color de los ojos (elegilo o volvé al cyan original; queda guardado en el equipo) y un campo para pedirle algo al agente: el pedido se ve en la cara. |
-| **Sistema** (última) | **Estado del dispositivo**: los mismos datos de conexión que muestra la pantalla RED, más hora, tiempo encendido, memoria libre y qué pantalla está activa. **Mantenimiento**: reiniciar (no borra nada) o restablecer de fábrica (borra WiFi y récords); **Probar el equipo** con los botones que simulan el BOOT y **Probar colores de la pantalla**, que la pone roja, verde, azul y blanca para verificar el panel. |
+| **Sistema** (última) | **Estado del dispositivo**: los mismos datos de conexión que muestra la pantalla RED, más hora, tiempo encendido, memoria libre y qué pantalla está activa. **Mantenimiento**: reiniciar (no borra nada) o restablecer de fábrica (borra WiFi y ajustes); **Probar el equipo** con los botones que simulan el BOOT y **Probar colores de la pantalla**, que la pone roja, verde, azul y blanca para verificar el panel. |
 
 ### Apagado automático
 
 Sin tocar el equipo, la pantalla y la luz de atrás se apagan solas después del
 tiempo elegido en **Pantalla → Apagado automático**. Cada pantalla tiene su
-casilla: por defecto se apagan **Reloj** y **Red**; **Tragamonedas**,
-**Meteoritos** y **Música** quedan siempre encendidas. En Meteoritos, mientras
-estás jugando no se apaga aunque la incluyas; en CONFIG, el wizard de calibración
-también mantiene la pantalla encendida y la rotación bloqueada mientras medís.
+casilla: por defecto se apaga **Red**; **Música**, **Sofía** y **Config** quedan
+siempre encendidas. En CONFIG, el wizard de calibración también mantiene la
+pantalla encendida y la rotación bloqueada mientras medís.
 
 La pantalla **Sofía** arranca excluida del apagado: si querés que también duerma,
 marcala en la lista. **Config** también arranca excluida, porque es la pantalla en la
@@ -406,10 +370,10 @@ tenías.
 El panel también sirve para manejar el equipo a distancia: los botones
 *Simular toque* y *Simular mantener 3s* hacen lo mismo que el botón BOOT.
 
-## 9. Orientación y controles del juego
+## 9. Orientación y calibración de inclinación
 
-Las dos cosas que dependen de cómo apoyás el equipo se ajustan **desde el panel**,
-sin recompilar ni usar la consola.
+Las dos cosas que dependen de cómo apoyás el equipo se ajustan desde el panel o
+CONFIG, sin recompilar.
 
 ### Si la imagen se ve girada
 
@@ -424,8 +388,8 @@ horizontal) como parado de pie. Tres cosas lo pueden detener:
   imagen queda fija ahí y el sensor no opina más.
 - **Bloquear la rotación actual** en el panel, o la fila `BLOQUEO` de Config: se
   congela lo que hay en pantalla y se libera cuando lo apagás.
-- Un juego en curso: mientras jugás, la imagen nunca cambia sola, porque estás
-  inclinando el equipo a propósito.
+- El wizard de calibración en CONFIG: mientras medís, la imagen no cambia sola
+  porque estás inclinando el equipo a propósito.
 
 Un límite honesto: **acostado de espaldas sobre la mesa, el sensor no puede notar
 un giro de 180 grados** (la gravedad queda perpendicular al plano y no hay nada en
@@ -435,16 +399,16 @@ equipo pasa por esa posición girándolo, el cambio se aplica igual. Si lo quer�
 siempre igual, elegí Horizontal o bloqueá la rotación. Todo queda guardado y
 sobrevive a un corte de luz.
 
-### Si la nave no se mueve como esperás
+### Si la pelotita no cae como esperás
 
-El juego mide los ejes del sensor, porque según cómo sostengas la placa la
+La calibración mide los ejes del sensor, porque según cómo sostengas la placa la
 gravedad puede caer en cualquiera de los tres ejes y los dos ejes del plano
 pueden quedar cruzados. La calibración es guiada, se confirma con toques y vive
-en **CONFIG**, no en el juego:
+en **CONFIG**, y sirve para la gravedad de la pelotita de Sofía:
 
 1. En **CONFIG**, con dos toques movés el foco hasta la fila **CALIBRAR** y con
    un toque la abrís. El wizard ocupa la pantalla entera.
-2. **Dejalo en el centro**, como para jugar, y **tocá el botón** para confirmar.
+2. **Dejalo en el centro**, como para usar el equipo, y **tocá el botón** para confirmar.
 3. **Incliná hacia la izquierda**, volvé al centro y **tocá** para confirmar.
 4. Lo mismo hacia la **derecha**.
 5. Lo mismo con el borde de arriba **hacia vos**.
@@ -459,18 +423,6 @@ guarda y te devuelve a CONFIG con la fila en **HECHA**.
 
 Para cancelar a mitad de camino y quedarte con la calibración anterior, **mantené
 el botón** un segundo.
-
-Desde el panel, **Juegos → Recalibrar controles** borra la anterior, te lleva a
-CONFIG y abre el wizard directamente.
-
-Después de eso, si algo no cierra, en **Juegos** tenés:
-
-| Botón | Cuándo usarlo |
-|---|---|
-| **Recalibrar controles** | Abre el wizard de cinco pasos en CONFIG (borra la calibración anterior). |
-| **Cambiar eje del control** | Si la nave responde al revés de lo que esperás en los costados, sin repetir la calibración. |
-| **Invertir izquierda/derecha** | Si la nave va para el lado contrario al que inclinás a los costados. |
-| **Invertir arriba/abajo** | Si al inclinar el equipo hacia adelante la nave sube cuando querés que baje (o al revés). |
 
 ## 10. Conectar Spotify (opcional)
 
@@ -647,32 +599,31 @@ panel web. Abrí el monitor serie a **115200** baudios y escribí `help`.
 
 | Comando | Qué hace |
 |---|---|
-| `status` | Estado completo: pantalla, orientación, WiFi, hora, ejes del juego, récords, memoria. |
+| `status` | Estado completo: pantalla, orientación, WiFi, hora, ejes de inclinación, memoria. |
 | `temp` | Consumo y estado: frecuencia de CPU, heap, estado de las dos radios, modem sleep (`ps=`), backlight y nivel del LED. **No** lee el sensor térmico del chip: en el S3 comparte hardware con el PHY del WiFi y sondearlo con la radio arriba colgó la placa hasta tener que desenchufarla. |
 | `sleeptimer` | Segundos del apagado automático (0 = nunca); sin argumento informa segundos y máscara. Cambia el mismo número que el panel y no toca qué pantallas se apagan. Sirve para probar la rama de ahorro en 30 s en vez de media hora. |
 | `wifips` | Modem sleep del WiFi: `off` por defecto (el PHY siempre despierto, como antes) u `on` para probar menos calor en reposo. El A/B quedó pendiente de cerrar: mientras estaba en `on`, la PC cambió de subred y la caída de alcance no se pudo atribuir a la radio. Sin argumento informa el estado. |
 | `ap` | Cómo está el punto de acceso: modo (`auto`, `on`, `off`), si está emitiendo y cuántos clientes tiene. |
 | `ap auto\|on\|off` | `auto` es la regla de fábrica (el AP se apaga cuando el WiFi de casa lleva 30 s conectado y vuelve si se cae); `on` lo levanta ahora; `off` lo silencia. No se guarda: al reiniciar vuelve a `auto`. |
-| `screen 0..6` | Salta a una pantalla (0 reloj, 1 tragamonedas, 2 meteoritos, 3 red, 4 música, 5 Sofía, 6 Config). |
+| `screen 0..3` | Salta a una pantalla (0 Red, 1 Música, 2 Sofía, 3 Config). |
 | `press [ms]` | Simula un toque corto. |
 | `doubletap` | Dos toques rápidos por la ruta de la pantalla actual (en CONFIG mueve el foco). |
 | `tap` | Toque corto sin la temporización del botón (para probar la lógica de la pantalla). |
 | `longpress` | Mantener 1 segundo sin la temporización del botón. |
 | `hold` | Simula mantener 1 segundo: abre el menú, o entra a la pantalla seleccionada. |
-| `order [a b c d e f g]` | Muestra o fija el orden del menú (los siete ids de pantalla). |
+| `order [a b c d]` | Muestra o fija el orden del menú (los cuatro ids de pantalla). |
 | `orient 0..3` | Rotación de la imagen al panel. Queda **fija**: apaga la rotación automática. |
 | `rot` | Muestra el modo de rotación (automática o fija), el bloqueo y la imagen actual. |
 | `rot auto` | Vuelve a la rotación automática por acelerómetro. |
 | `rot 0..3` | Fija la imagen, igual que `orient`. |
 | `rot lock on\|off` | Bloquea o libera la rotación actual. |
-| `steer <lat> <up> <sign> <signY> <gain>` | Fija a mano los ejes del juego (0=x, 1=y, 2=z) y el sentido de cada dirección. |
+| `steer <lat> <up> <sign> <signY> <gain>` | Fija a mano los ejes de inclinación (0=x, 1=y, 2=z) y el sentido de cada dirección. |
 | `steercal` | Borra la calibración: se rehace desde CONFIG, fila CALIBRAR. |
 | `imu` | Una lectura del acelerómetro y del giroscopio. |
-| `imufake <ax> <ay> <az> <gx> <gy> <gz>` | Reemplaza el sensor por valores fijos (para probar el juego sin mover la placa). |
+| `imufake <ax> <ay> <az> <gx> <gy> <gz>` | Reemplaza el sensor por valores fijos (para probar la pelotita y la calibración sin mover la placa). |
 | `imureal` | Vuelve al sensor real. |
 | `ball [on\|off]` | La pelotita roja del estado idle de Sofía: el mismo interruptor que el doble toque. |
-| `shippos` | Estado y posición de la nave en la grilla (columna y fila). |
-| `settime <epoch>` | Fija el reloj (sirve para probar la esfera sin WiFi). |
+| `settime <epoch>` | Fija la hora del equipo (sirve para probar el reloj de Sofía sin WiFi). |
 | `tz <horas>` | Zona horaria, por ejemplo `tz -3`. |
 | `bl <0-100>` | Brillo de la pantalla. Queda guardado, igual que desde el panel o desde la pantalla Config. |
 | `colors` | Prueba de panel a pedido: pantalla entera roja, verde, azul y blanca (ya no corre al encender). |
@@ -706,16 +657,16 @@ el Flash Size sea 16MB.
 Elegí *Horizontal invertida* en **Pantalla → Rotación de la pantalla**, o dejala en
 *Automática* para que el acelerómetro decida. Por consola: `orient 2`.
 
-**El WiFi dice conectado pero el reloj sigue en `SIN HORA TODAVIA`.**
+**El WiFi dice conectado pero el reloj de Sofía no aparece.**
 Algunos routers bloquean el puerto 123 (NTP) o no resuelven nombres, y entonces
 la hora no llega nunca. No hace falta tocar el router: en el panel, **Pantalla →
 Usar la hora de este teléfono** le pasa la hora del celular con un toque. El
-reloj queda en hora hasta que lo desenchufes; si más adelante NTP funciona, se
-corrige solo.
+reloj chico de Sofía queda en hora hasta que lo desenchufes; si más adelante NTP
+funciona, se corrige solo.
 
-**El reloj no toma la hora.**
+**El reloj de Sofía no toma la hora.**
 Falta configurar el WiFi de casa desde el panel, o el router está bloqueando el
-puerto 123 (NTP). Mientras tanto el reloj avisa que no tiene hora en vez de mentir.
+puerto 123 (NTP). Mientras tanto la esquina de Sofía no dibuja hora en vez de mentir.
 
 **El LED RGB muestra otro color.**
 Este LED es `NEO_RGB`, no `NEO_GRB`. Está fijado en `rgb.cpp`; si tu revisión de
@@ -734,7 +685,7 @@ del rechazo y te lo traduce:
 
 **Me equivoqué de contraseña del WiFi de casa.**
 En el panel, **WiFi de casa → Olvidar red**. Borra las credenciales y hace que el
-equipo deje de reintentar, sin tocar los récords ni el nombre del punto de
+equipo deje de reintentar, sin tocar el nombre del punto de
 acceso. Después cargás la clave correcta.
 
 **Olvidé el usuario o la contraseña del panel.**
@@ -742,7 +693,7 @@ No hay forma de recuperarla: el equipo guarda un hash, no la contraseña. En el
 panel, **Sistema → Restablecer de fábrica** (o `factory` por consola serie) vuelve
 a las credenciales del `.env` con el que se compiló el firmware —o a `admin` /
 `admin` si se compiló sin `.env`—, que el panel vuelve a pedir cambiar. El reset
-también borra el WiFi de casa y los récords.
+también borra el WiFi de casa y los ajustes.
 
 > Si además perdiste el acceso al panel, el botón BOOT no borra nada: el reset de
 > fábrica se hace desde el panel o por consola serie, y para llegar a la consola
@@ -768,10 +719,9 @@ Si el equipo **ya tiene** WiFi de casa configurado y conectado, el AP está
 apagado a propósito: entrá por la dirección que muestra la pantalla RED (la que
 te dio el router) o escribí `ap on` en la consola serie para levantarlo.
 
-**La nave se mueve con el eje equivocado.**
-En el panel, **Juegos → Cambiar eje del control**. Si igual no responde, tocá
-**Recalibrar controles** (te abre el wizard en CONFIG) y repetí el gesto
-inclinando y volviendo al centro en cada dirección, sin apuro.
+**La pelotita cae con el eje equivocado.**
+Abrí **CONFIG → CALIBRAR** y repetí el gesto inclinando y volviendo al centro en
+cada dirección, sin apuro. Por consola se puede invertir un eje con `steer`.
 
 **La imagen de la pantalla se ve girada.**
 En el panel, **Pantalla → Rotación de la pantalla**: *Automática*, *Horizontal* o
@@ -825,7 +775,7 @@ esp32_gadget/
 ├── font5x7.h               fuente (generada por tools/gen_font.py)
 ├── button.h                máquina de estados del botón (toque / 1 s)
 ├── settings.h/.cpp         credenciales y ajustes en NVS
-├── rgb.h/.cpp              LED WS2812 y celebración de casino
+├── rgb.h/.cpp              LED WS2812, pulso y retención de color
 ├── rotation.h/.cpp         rotación automática, bloqueo y compensación del sensor
 ├── rotation_policy.h       cuándo girar la imagen y cuándo quedarse quieto (puro, test en host)
 ├── imu.h/.cpp              QMI8658 (acelerómetro + giroscopio)
@@ -833,9 +783,8 @@ esp32_gadget/
 ├── config_value.h          pasos, topes y mapeo de brillo (puro, test en host)
 ├── screen_name.h           reglas de los nombres elegidos por el dueño
 ├── screen_order.h          validación del orden del menú (puro, test en host)
-├── screen_clock.cpp        pantalla reloj
-├── screen_slot.cpp         pantalla tragamonedas
-├── screen_game.cpp         pantalla meteoritos (ASCII)
+├── buddy_clock.h           formato HH:MM del reloj chico del HUD (puro, test en host)
+├── screen_layout.h         migración del orden/nombres/máscara 7 -> 4 pantallas (puro, test en host)
 ├── steer_solve.h           ejes y sentidos a partir de cuatro inclinaciones (puro, test en host)
 ├── steer_wizard.h          wizard de calibración: centro + cuatro direcciones (puro, test en host)
 ├── calibration_gate.h      cuándo vale confirmar un paso de la calibración (puro, test en host)

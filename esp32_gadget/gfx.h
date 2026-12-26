@@ -38,8 +38,8 @@ void gfxLine(int x0, int y0, int x1, int y1, uint16_t color);
 void gfxFillCircle(int cx, int cy, int r, uint16_t color);
 void gfxCircle(int cx, int cy, int r, uint16_t color);
 
-// Even-odd scanline fill. Used for the slot machine symbols, which are polygons
-// rather than rectangles or circles. At most 16 vertices.
+// Even-odd scanline fill for polygons rather than rectangles or circles. At
+// most 16 vertices.
 void gfxFillPolygon(const int *xs, const int *ys, int n, uint16_t color);
 // Ellipse outline/fill, for the lemon symbol and round UI accents.
 void gfxFillEllipse(int cx, int cy, int rx, int ry, uint16_t color);

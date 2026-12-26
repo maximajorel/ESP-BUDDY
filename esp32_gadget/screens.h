@@ -1,10 +1,10 @@
 // Screen registry and shared chrome.
 //
-// The gadget is a five-screen carousel behind a picker: a one-second hold opens a
+// The gadget is a four-screen carousel behind a picker: a one-second hold opens a
 // centred menu with the screen names, a tap moves the highlight and a second hold
 // enters. Each screen owns
 // its own state and draws into the shared 320x172 framebuffer, returning
-// whether it changed anything so an idle clock does not push 30 frames a
+// whether it changed anything so an idle screen does not push 30 frames a
 // second for nothing.
 #pragma once
 
@@ -13,17 +13,14 @@
 #include "gfx.h"
 #include "screen_name.h"
 
-#define SCREEN_CLOCK 0
-#define SCREEN_SLOT 1
-#define SCREEN_GAME 2
-#define SCREEN_NETWORK 3
-#define SCREEN_MUSIC 4
-#define SCREEN_BUDDY 5
-// Appended last for the same reason the music screen was: the screen ids are
-// part of the HTTP API, so inserting one earlier would move what an existing
-// panel already controls. The stored pick order migrates by appending it.
-#define SCREEN_SETTINGS 6
-#define SCREEN_COUNT 7
+// Reloj, Tragamonedas and Meteoritos were removed and the remaining screens
+// moved down to contiguous ids. Stored order, names and sleep masks migrate in
+// settings.cpp through screen_layout.h.
+#define SCREEN_NETWORK 0
+#define SCREEN_MUSIC 1
+#define SCREEN_BUDDY 2
+#define SCREEN_SETTINGS 3
+#define SCREEN_COUNT 4
 
 // Shared layout bands, in landscape pixels. There is no header band: the screens
 // own the whole canvas from y=0, and only the footer and hold bar are shared.
@@ -70,10 +67,6 @@ void screensResetNames();
 // asleep it draws nothing and reports no change.
 bool screensTick(uint32_t nowMs, uint16_t holdPermille);
 
-// True when the current run must not let the panel sleep (playing, calibrating
-// or confirming a calibration).
-bool gameWantsScreenOn();
-
 // Button gestures forwarded to the active screen.
 void screensShortPress();
 void screensLongPress();
@@ -90,65 +83,6 @@ void chromeHoldBar(uint16_t permille);
 int gfxTextRight(int rightX, int y, int scale, const char *text, uint16_t color);
 
 // --- screen modules ---------------------------------------------------------
-
-void clockEnter();
-bool clockTick(uint32_t nowMs);
-void clockShortPress();
-
-void slotEnter();
-bool slotTick(uint32_t nowMs);
-void slotShortPress();
-
-// Loads the stored steering calibration. Called from screensBegin so the axes
-// are valid before any screen reads them, not only after the game is opened.
-void gameInit();
-void gameEnter();
-bool gameTick(uint32_t nowMs);
-void gameShortPress();
-// Steering axes for the dodge game. The board can be held in several postures,
-// so which sensor axis reads lateral tilt is configurable at runtime instead of
-// guessed. latAxis/upAxis are 0=x, 1=y, 2=z; the remaining axis reads the
-// fore/aft tilt. sign and signY flip each direction independently.
-void gameSetSteer(uint8_t latAxis, uint8_t upAxis, int8_t sign, int8_t signY,
-                  uint8_t gain);
-void gameGetSteer(uint8_t *latAxis, uint8_t *upAxis, int8_t *sign,
-                  int8_t *signY, uint8_t *gain);
-// Discards the learned axes; the owner recalibrates from CONFIG.
-void gameInvalidateCalibration();
-// Swaps the learned tilt axis for the other in-plane one.
-void gameSwapSteerAxis();
-
-// Live game numbers, so the difficulty ramp, the fighters and the score can be
-// observed from the console instead of trusted.
-void gameGetStats(uint32_t *score, uint32_t *level, int *meteorsAlive,
-                  int *bulletsAlive, int *enemiesAlive,
-                  int *enemyBulletsAlive);
-// Alive fighters, and the column/drift of the n-th one (or -1), for the console.
-int gameAliveEnemies();
-float gameEnemyColumn(int slot);
-float gameEnemyDrift(int slot);
-int gameEnemyHp(int slot);
-int gameEnemyMaxHp(int slot);
-// Test hooks for the console: jump the run's clock and spawn a fighter on
-// demand, so the level-scaled HP can be checked without surviving to that level.
-void gameSetAgeSeconds(uint32_t seconds);
-bool gameSpawnEnemyForTest();
-// Test hook for the console: drop the ship at a grid position so an aimed shot
-// can be checked without a finger on the tilt sensor.
-void gameSetShip(float column, float row);
-
-// Current ship column in grid cells. Exposed so the serial console can prove
-// that a tilt actually moves the ship.
-float gameShipColumn();
-
-// Current ship row in grid cells. Same reason as the column: the console checks
-// that the second tilt axis reaches the vertical movement.
-float gameShipRow();
-
-// State name for the console (READY, CONFIRM, CALIBRATING, PLAYING, OVER). The
-// calibration prompt has no pixels the probe can read reliably, so the state is
-// reported instead.
-const char *gameStateName();
 
 // True once the IMU has answered. Set by the sketch during startup.
 extern bool g_imuOk;
