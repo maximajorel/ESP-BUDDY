@@ -142,9 +142,9 @@ const next = events.find((event) => event.startEpoch >= NOW - 3600);
 const fixtures = `(function () {
   const status = {
     firmware: "esp32-gadget", version: "1.0.0",
-    screen: 0, screenName: "RELOJ",
-    order: [0, 1, 2, 3, 4, 5, 6],
-    names: ["RELOJ", "TRAGAMONEDAS", "METEORITOS", "RED", "MUSICA", "SOFIA", "CONFIG"],
+    screen: 0, screenName: "RED",
+    order: [0, 1, 2, 3],
+    names: ["RED", "MÚSICA", "SOFÍA", "CONFIG"],
     focus: { active: false, finished: false, seconds: 0, minutes: 0, remainingMs: 0 },
     sta: { configured: true, connected: true, ssid: "CASA", ip: "192.168.100.75", rssi: -60 },
     time: { synced: true, tz: ${TZ}, local: "—" },

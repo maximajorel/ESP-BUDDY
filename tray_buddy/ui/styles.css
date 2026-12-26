@@ -165,9 +165,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tile[aria-pressed="true"] svg { stroke: var(--paper); }
 .tile[aria-pressed="true"] .flag { display: block; }
 .tile .flag { display: none; font-size: 8px; opacity: 0.7; letter-spacing: 0.06em; }
-/* "TRAGAMONEDAS" no entra en un tile de 83 px con la tipografía aplastada. Antes
-   de recortar la palabra como hacía `overflow: hidden`, se la deja partir en dos
-   líneas: el nombre del equipo lo elige el dueño y tiene que leerse entero. */
+/* Un nombre largo elegido por el dueño puede no entrar en un tile de 83 px con
+   la tipografía aplastada. Antes de recortar la palabra como hacía
+   `overflow: hidden`, se la deja partir en dos líneas: el nombre del equipo lo
+   elige el dueño y tiene que leerse entero. */
 .tile .label { font-size: 8px; letter-spacing: 0; overflow-wrap: anywhere; }
 .tile:disabled { opacity: 0.45; cursor: default; }
 

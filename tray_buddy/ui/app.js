@@ -23,9 +23,6 @@ const win =
 // en el primer frame. Los reales llegan de `GET /api/status` y los puede haber
 // editado el dueño desde el panel.
 const FALLBACK_SCREENS = [
-  { name: "Reloj", icon: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>' },
-  { name: "Tragamonedas", icon: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 10v4M15 10v4"/>' },
-  { name: "Meteoritos", icon: '<path d="M14 4l5 13-5-3-5 3 5-13z"/>' },
   { name: "Red", icon: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4v16"/>' },
   { name: "Música", icon: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>' },
   { name: "Sofía", icon: '<path d="M5 12a7 7 0 0114 0"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/>' },

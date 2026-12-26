@@ -518,8 +518,8 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     const STATUS_JSON: &str = r#"{
-        "firmware":"esp32-gadget","version":"1.9.0","screen":3,"screenName":"RED",
-        "order":[0,1,2,3,4,5,6],"names":["RELOJ","TRAGAMONEDAS","METEORITOS","RED","MÚSICA","SOFÍA","CONFIG"],
+        "firmware":"esp32-gadget","version":"1.9.0","screen":3,"screenName":"CONFIG",
+        "order":[0,1,2,3],"names":["RED","MÚSICA","SOFÍA","CONFIG"],
         "focus":{"active":true,"finished":false,"seconds":1500,"minutes":25,"remainingMs":1480000},
         "sta":{"configured":true,"connected":true,"ssid":"casa","ip":"192.168.0.31","rssi":-58,"state":"ok"}
     }"#;
@@ -528,10 +528,10 @@ mod tests {
     fn parsea_el_status_del_firmware() {
         let status: Status = serde_json::from_str(STATUS_JSON).expect("status");
         assert_eq!(status.screen, 3);
-        assert_eq!(status.screen_name, "RED");
-        assert_eq!(status.names.len(), 7);
-        assert_eq!(status.names[3], "RED");
-        assert_eq!(status.order, vec![0, 1, 2, 3, 4, 5, 6]);
+        assert_eq!(status.screen_name, "CONFIG");
+        assert_eq!(status.names.len(), 4);
+        assert_eq!(status.names[3], "CONFIG");
+        assert_eq!(status.order, vec![0, 1, 2, 3]);
         assert!(status.focus.active);
         assert_eq!(status.focus.seconds, 1500);
         assert_eq!(status.focus.remaining_ms, 1_480_000);
@@ -544,10 +544,10 @@ mod tests {
         // Tolerancia hacia atrás: un firmware anterior que no publique `sta` no
         // puede dejar el popover sin pantalla ni reloj.
         let status: Status = serde_json::from_str(
-            r#"{"screen":1,"screenName":"TRAGAMONEDAS","focus":{"active":false}}"#,
+            r#"{"screen":1,"screenName":"MÚSICA","focus":{"active":false}}"#,
         )
         .expect("status mínimo");
-        assert_eq!(status.screen_name, "TRAGAMONEDAS");
+        assert_eq!(status.screen_name, "MÚSICA");
         assert!(!status.sta.connected);
         assert!(status.names.is_empty());
     }
@@ -690,7 +690,7 @@ mod tests {
         let response: &'static str = Box::leak(http_ok(STATUS_JSON).into_boxed_str());
         let port = fake_device(response);
         let status = api_for(port).status().await.expect("status");
-        assert_eq!(status.screen_name, "RED");
+        assert_eq!(status.screen_name, "CONFIG");
     }
 
     #[tokio::test]
@@ -879,7 +879,7 @@ mod tests {
     #[tokio::test]
     async fn parsea_el_brillo_y_el_led_del_status() {
         const LIGHT_JSON: &str = r#"{
-            "screen":0,"screenName":"RELOJ",
+            "screen":0,"screenName":"RED",
             "focus":{"active":false,"seconds":0,"remainingMs":0},
             "display":{"brightness":55,"orientation":0},
             "rgb":{"asleep":false,"r":10,"g":20,"b":30,"level":200,"effect":1}
