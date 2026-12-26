@@ -37,10 +37,10 @@ limpian los menús de la bandeja y del panel web.
 
 ## Tasks
 
-- T1 | S1, S2, S4 | writer | firmware: sacar pantallas Reloj/Meteoritos/Tragamonedas y clima, registrar 4 pantallas nuevas con migración NVS, reloj chico en el HUD de Sofía, refactor de steer/calibración para la pelotita, tests y docs | commit pendiente
-- T2 | S1, S3, S4 | writer | panel web ESP32 + mock: sacar tiles/menú/registros/clima, actualizar iconos e IDs, `make pack` y `web_assets.h` | commit pendiente
-- T3 | S3 | writer | bandeja: sacar opciones Reloj/Tragamonedas/Meteoritos del fallback y fixtures/tests Rust y preview | commit pendiente
-- T4 | S1, S2, S3, S4 | inline | verificación: `make test`, `make pack`/assets, `make build`, `cargo test`, y reporte de lo no verificable en placa | commit pendiente
+- T1 | S1, S2, S4 | inline | firmware: sacar pantallas Reloj/Meteoritos/Tragamonedas y clima, registrar 4 pantallas nuevas con migración NVS, reloj chico en el HUD de Sofía, refactor de steer/calibración para la pelotita, tests y docs | commit 36b807e
+- T2 | S1, S3, S4 | inline | panel web ESP32 + mock: sacar tiles/menú/registros/clima, actualizar iconos e IDs, `make pack` y `web_assets.h` | commit 0d9e5f2
+- T3 | S3 | inline | bandeja: sacar opciones Reloj/Tragamonedas/Meteoritos del fallback y fixtures/tests Rust y preview | commit 2117bd5
+- T4 | S1, S2, S3, S4 | inline | verificación: `make test`, `make pack`/assets, `make build`, `cargo test`, y reporte de lo no verificable en placa | verificado; ver L6 (sin código propio)
 
 ## Log
 
@@ -71,3 +71,4 @@ limpian los menús de la bandeja y del panel web.
   caído) conservan prioridad y tapan el reloj. Se mantiene la calibración de
   inclinación (`SteerCalibration`, wizard de CONFIG y pelotita); se quitan sólo
   las funciones propias del juego de meteoritos.
+- L6 — Cierre y evidencia: rama `feat/deprecar-reloj-meteoritos`. Commits de trabajo: `36b807e` (firmware, 73 archivos, +623/−3732; supera la guía de ~400 líneas porque borra 20 módulos y tests exclusivos), `0d9e5f2` (panel web + mock + `web_assets.h`), `2117bd5` (bandeja). `make pack` regeneró `web_assets.h` (7 archivos, 185956 bytes). `python3 tools/run_tests.py`: **45 passed, 0 failed**, incluido `web_assets.h` round-trip, `screen_layout_test`, `buddy_clock_test`, `admin_auth_test` y `screen_sleep_test`. `cargo test` en `tray_buddy/src-tauri` (cargo de Windows): **86 passed, 0 failed**. `arduino-cli compile` con el FQBN real: **OK**, sketch 1 683 838 bytes (53 %), globales 78 020 bytes (23 %). No se flasheó (requiere autorización explícita del dueño): la verificación visible en placa (`dump`, reloj en el rincón, migración NVS real) queda pendiente. Los cambios ajenos sin commitear en `tray_buddy/` (`preview.js`, `styles.css`, Cargo, README, etc.) se preservaron intactos; sólo se commitearon los hunks propios en esos dos archivos.
