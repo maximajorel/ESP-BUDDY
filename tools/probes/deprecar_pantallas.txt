@@ -1,0 +1,13 @@
+# Verificación de la deprecación: 4 pantallas, reloj chico en el HUD de Sofía.
+#
+# La migración NVS tiene que dejar 4 pantallas (RED, MUSICA, SOFIA, CONFIG) y
+# Sofía tiene que dibujar HH:MM en la esquina superior derecha cuando el HUD
+# está en idle. `fbpix` lee la misma zona que antes ocupaban los puntos.
+api GET /api/status
+closemenu
+screen 2
+sleep 1200
+buddyphase idle 2
+sleep 300
+dump 4
+fbpix 280 8 40 20

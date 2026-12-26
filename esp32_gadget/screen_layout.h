@@ -4,6 +4,9 @@
 // screens move down three ids (RED=0, MUSICA=1, SOFIA=2, CONFIG=3). The pick
 // order, the per-screen names and the auto-off mask live in NVS keyed by screen
 // id, so a single migration has to move all three before the picker reads them.
+// Version 3 repeats the mask shift for boards that already stored version 2: the
+// first cut read the UChar key with getBytesLength (which returns 0 for a typed
+// scalar), so the mask kept the old 7-screen bits without touching order/names.
 // Pure and header-only so `tools/screen_layout_test.cpp` pins the rule.
 #pragma once
 
@@ -13,7 +16,7 @@
 #define SCREEN_LAYOUT_OLD_COUNT 7
 #define SCREEN_LAYOUT_REMOVED 3
 #define SCREEN_LAYOUT_COUNT 4
-#define SCREEN_LAYOUT_VERSION 2
+#define SCREEN_LAYOUT_VERSION 3
 
 // True for the old order of seven screens: every id 0..6 appears exactly once.
 static inline bool screenLayoutOldOrderValid(const uint8_t *order) {

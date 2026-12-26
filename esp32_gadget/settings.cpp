@@ -64,50 +64,57 @@ void settingsResetDefaults() {
 // mask would put MUSICA to sleep instead of the network screen. `scrV` makes the
 // migration run once and never touch keys written by the new layout.
 static void migrateScreenLayout() {
-  if (s_prefs.getUChar("scrV", 0) == SCREEN_LAYOUT_VERSION) return;
+  const uint8_t version = s_prefs.getUChar("scrV", 0);
+  if (version >= SCREEN_LAYOUT_VERSION) return;
 
-  uint8_t oldOrder[SCREEN_LAYOUT_OLD_COUNT];
-  if (s_prefs.getBytesLength("order") == SCREEN_LAYOUT_OLD_COUNT &&
-      s_prefs.getBytes("order", oldOrder, sizeof(oldOrder)) ==
-          sizeof(oldOrder)) {
-    uint8_t newOrder[SCREEN_LAYOUT_COUNT];
-    if (screenLayoutMigrateOrder(oldOrder, SCREEN_LAYOUT_OLD_COUNT, newOrder,
-                                 SCREEN_LAYOUT_COUNT)) {
-      s_prefs.putBytes("order", newOrder, SCREEN_LAYOUT_COUNT);
-    } else {
-      s_prefs.remove("order");
+  // Order and names only ever moved once, from the 7-screen layout. A board
+  // already at version 2 has the new keys and must not have them remapped again.
+  if (version < 2) {
+    uint8_t oldOrder[SCREEN_LAYOUT_OLD_COUNT];
+    if (s_prefs.getBytesLength("order") == SCREEN_LAYOUT_OLD_COUNT &&
+        s_prefs.getBytes("order", oldOrder, sizeof(oldOrder)) ==
+            sizeof(oldOrder)) {
+      uint8_t newOrder[SCREEN_LAYOUT_COUNT];
+      if (screenLayoutMigrateOrder(oldOrder, SCREEN_LAYOUT_OLD_COUNT, newOrder,
+                                   SCREEN_LAYOUT_COUNT)) {
+        s_prefs.putBytes("order", newOrder, SCREEN_LAYOUT_COUNT);
+      } else {
+        s_prefs.remove("order");
+      }
+    }
+
+    char names[SCREEN_LAYOUT_COUNT][SCREEN_NAME_MAX + 1];
+    bool hasName[SCREEN_LAYOUT_COUNT] = {false};
+    for (uint8_t i = 0; i < SCREEN_LAYOUT_COUNT; i++) {
+      names[i][0] = '\0';
+      char key[8];
+      snprintf(key, sizeof(key), "sn%d", screenLayoutNameSource(i));
+      size_t got = s_prefs.getBytesLength(key);
+      if (got == 0 || got > SCREEN_NAME_MAX) continue;
+      if (s_prefs.getBytes(key, names[i], got) != got) continue;
+      names[i][got] = '\0';
+      char cleaned[SCREEN_NAME_MAX + 1];
+      if (screenNameClean(names[i], cleaned, sizeof(cleaned))) {
+        snprintf(names[i], sizeof(names[i]), "%s", cleaned);
+        hasName[i] = true;
+      }
+    }
+    for (uint8_t i = 0; i < 10; i++) {
+      char key[8];
+      snprintf(key, sizeof(key), "sn%u", (unsigned)i);
+      s_prefs.remove(key);
+    }
+    for (uint8_t i = 0; i < SCREEN_LAYOUT_COUNT; i++) {
+      if (!hasName[i]) continue;
+      char key[8];
+      snprintf(key, sizeof(key), "sn%u", (unsigned)i);
+      s_prefs.putBytes(key, names[i], strlen(names[i]));
     }
   }
 
-  char names[SCREEN_LAYOUT_COUNT][SCREEN_NAME_MAX + 1];
-  bool hasName[SCREEN_LAYOUT_COUNT] = {false};
-  for (uint8_t i = 0; i < SCREEN_LAYOUT_COUNT; i++) {
-    names[i][0] = '\0';
-    char key[8];
-    snprintf(key, sizeof(key), "sn%d", screenLayoutNameSource(i));
-    size_t got = s_prefs.getBytesLength(key);
-    if (got == 0 || got > SCREEN_NAME_MAX) continue;
-    if (s_prefs.getBytes(key, names[i], got) != got) continue;
-    names[i][got] = '\0';
-    char cleaned[SCREEN_NAME_MAX + 1];
-    if (screenNameClean(names[i], cleaned, sizeof(cleaned))) {
-      snprintf(names[i], sizeof(names[i]), "%s", cleaned);
-      hasName[i] = true;
-    }
-  }
-  for (uint8_t i = 0; i < 10; i++) {
-    char key[8];
-    snprintf(key, sizeof(key), "sn%u", (unsigned)i);
-    s_prefs.remove(key);
-  }
-  for (uint8_t i = 0; i < SCREEN_LAYOUT_COUNT; i++) {
-    if (!hasName[i]) continue;
-    char key[8];
-    snprintf(key, sizeof(key), "sn%u", (unsigned)i);
-    s_prefs.putBytes(key, names[i], strlen(names[i]));
-  }
-
-  if (s_prefs.getBytesLength("slpMask") == 1) {
+  // The mask is a scalar UChar, so isKey is the right probe; getBytesLength
+  // returns 0 for it and that bug left the old bits in place on version 2.
+  if (s_prefs.isKey("slpMask")) {
     uint8_t oldMask = s_prefs.getUChar("slpMask", 0);
     s_prefs.putUChar("slpMask", screenLayoutMigrateMask(oldMask));
   }

@@ -142,7 +142,7 @@ referencia para no inventar una nueva:
 | `uiClr` / `bdEye` | Color de acento y de los ojos | `settings.cpp` |
 | `rgbLvl` | Nivel del LED trasero | `settings.cpp` |
 | `order` | Orden del menú de pantallas (4 bytes) | `screens.cpp` |
-| `scrV` | Versión del layout de pantallas (2 = layout de 4) | `settings.cpp` |
+| `scrV` | Versión del layout de pantallas (3 = layout de 4 y máscara migrada) | `settings.cpp` |
 | `sn0`..`sn3` | Nombres elegidos por el dueño | `settings.cpp` |
 | `slpSec` / `slpMask` | Apagado automático (máscara de 4 bits) | `settings.cpp` |
 | `stLat`..`stValid` | Calibración de ejes del juego | `settings.cpp` |
