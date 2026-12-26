@@ -14,7 +14,7 @@ it is neither 404 ("no such resource") nor 405 ("wrong method").
 
     python3 tools/panel_http_test.py 192.168.100.75
 
-Destructive routes (factory reset, restart, score reset, steer reset) are skipped
+Destructive routes (factory reset, restart, steer reset) are skipped
 by default; pass --destructive to include them on a device you do not mind
 wiping.
 """
@@ -72,7 +72,6 @@ POST_ROUTES = [
 DESTRUCTIVE_POST_ROUTES = [
     ("/api/wifi/forget", {}),
     ("/api/press", {}),
-    ("/api/scores/reset", {}),
     ("/api/steer/reset", {}),
     ("/api/steer/swap", {}),
     ("/api/restart", {}),

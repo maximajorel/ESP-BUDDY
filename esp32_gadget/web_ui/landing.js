@@ -16,7 +16,7 @@
   // ---------------------------------------------------------------------------
   // Screen ids are part of the HTTP API and never move (screens.h). Only the
   // names and the pick order are the owner's.
-  var SCREEN_ICONS = ["i-clock", "i-slot", "i-rocket", "i-wifi", "i-music", "i-smile", "i-settings"];
+  var SCREEN_ICONS = ["i-wifi", "i-music", "i-smile", "i-settings"];
 
   var ui = {
     dockNow: document.getElementById("dockNow"),
@@ -248,7 +248,7 @@
   // The face lives on the device; this page only names a mood from the closed
   // vocabulary the firmware knows. An older build without the endpoint must not
   // break the game, so failures are swallowed.
-  var BUDDY_SCREEN = 5;  // SCREEN_BUDDY in screens.h
+  var BUDDY_SCREEN = 2;  // SCREEN_BUDDY in screens.h
   var screenBeforeGame = null;
 
   function face(mood, ms) {
