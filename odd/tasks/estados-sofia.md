@@ -51,7 +51,7 @@ cejas, sin boca.
 | T4: gestos de quietud de idle: estiramiento y vistazo al dueño | S1, S5, S7 | inline | verificando |
 | T5: el temporizador mira su reloj: ritmo bajo 5 min y último minuto | S1, S5 | inline | verificando |
 | T6: proporción y color nuevos del temporizador en el vidrio | S7 | inline | verificando |
-| T7: `needs_you` en el bridge y en el firmware, marcado cosmético | S3, S4 | por definir | — |
+| T7: `needs_you` en el bridge y en el firmware, marcado cosmético | S3, S4 | inline | verificando |
 
 ## Log
 
@@ -139,3 +139,50 @@ Lo que esta evidencia **no** cubre: el color del número (el `dump` es
 monocromo: no distingue `eyeRgb` de blanco) y los gestos estocásticos de idle
 (una ventana de 1.1 s cada 45–105 s no se caza por consola; los fija
 `tools/buddy_anim_test.cpp` en la compu).
+
+L6 — handoff del artboard `design/estados-sofia/03-te-necesita.html`
+("implement") al firmware. La dirección reemplaza la escalera vieja de
+`BUDDY_WAITING` (expectante 0–4 s → pleading 4–12 s → fidgeting 12 s+) por
+"insistencia con techo", sobre el mismo estado `waiting` que ya manda el bridge
+con el carril `signal` (F1/F2): no hay estado nuevo en el contrato.
+
+- **Entrada** (0–350 ms): el ojo abre de 48×48 a 57×58 y el párpado va de 0.06
+  a 0; en los 450 ms siguientes se asienta en la pose de sostén (53×53, párpado
+  0.18, mirada fija en (−6,−6)).
+- **Sostén con pulso**: `glow` respira a 0.4 Hz (1 → 0.72 → 1 en 2.5 s),
+  anclado al fin de la entrada (`(ageMs − 800) % 2500`).
+- **Insistencia**: en los primeros 300 ms de cada bloque de 25 s, doble toque
+  de brillo (dos dips de 150 ms, 1 → 0.6 → 1), desde los 0.8 s y hasta el techo.
+- **Techo**: cinco avisos (125.8 s) y después quieto en la pose final (50×50,
+  párpado 0.22, mirada (−5,−5), `glow` 1, sin pulso); si el bridge sigue
+  pidiendo, no reinicia.
+- **Nunca** usa el calor del ojo (`hot` en 0) ni el parpadeo genérico
+  (`genericBlink = false`): es atención, no falla, y está mirando a la persona.
+- El HUD `!` es la fase `ask` que ya existía: no hay badge nuevo que dibujar.
+- Lectura del artboard donde admite dos: "doble toque" se implementó como los
+  dos dips de 150 ms dentro de una ventana de 300 ms cada 25 s (el storyboard
+  muestra dos caídas a 0.6 separadas ~2 s en su escala comprimida, pero el
+  texto pide "1 → 0.6 → 1 en 300 ms" y "cinco veces"); los bloques de 25 s se
+  anclan al fin de la entrada (0.8 s), así el techo cae a los 125.8 s.
+
+Verificación de ese handoff:
+
+- RED antes de implementar: el bloque nuevo de `buddy_anim_test` daba 15 fallas.
+- `g++ -std=c++17 -O1 -I esp32_gadget tools/buddy_anim_test.cpp` → `PASSED (0
+  failures)`, con 25 chequeos nuevos de la dirección (entrada, sostén, pulso,
+  toque, ventanas, techo, sin calor / sin achique / sin parpadeo).
+- `python3 tools/run_tests.py` → `45 passed` (antes de este trabajo: 40 passed +
+  5 skipped por ArduinoJson ausente en el LXC; `arduino-cli lib install
+  ArduinoJson` la dejó donde el runner la busca y esos 5 —calendar_core,
+  calendar_events, calendar_month, calendar_write y spotify_core— ahora corren
+  y pasan; este cambio no los toca).
+- `python3 tools/verify_assets.py esp32_gadget/web_ui esp32_gadget/web_assets.h`
+  → `PASSED (0 problems)`.
+- **Compilación: pendiente, no se pudo en el LXC.** `arduino-cli 1.6.1` quedó
+  instalado en `/root/bin`, pero el core `esp32:esp32@3.3.12` pide ≈5 GB (tools
+  de todas las familias: `esp-rv32` solo pesa 822 MB comprimido) y el disco del
+  LXC tiene 15 GB con 4.4 GB libres tras limpiar. `core install` muere en
+  `no space left on device` extrayendo `esp-rv32`. Falta compilar en la PC de
+  Maxi con el FQBN de `INSTALL.md` §3 y anotar acá flash/RAM.
+- Hardware pendiente: no se flasheó (lo coordina Maxi).
+

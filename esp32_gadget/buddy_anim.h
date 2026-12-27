@@ -844,42 +844,62 @@ static inline BuddyPose buddyPose(BuddyState state, uint32_t ageMs,
       break;
     }
     case BUDDY_WAITING: {
-      // The owner has to answer: this is not "the server is busy", it is "I am
-      // looking at you". The ladder escalates in three bands:
-      //   0-4 s   expectant: eyes up, holding on the owner, head steady.
-      //   4-12 s  asking: the head turns slightly aside and tips, the way people
-      //           tilt when they are waiting for an answer, with a faster bob.
-      //   12 s+   fidgeting: the look wanders off (does the owner even see me?),
-      //           the head keeps turning, and the lower lids rise a touch.
-      // Nothing here ever narrows the eyes: a squint reads as annoyance, and
-      // the owner being slow to answer is not something to be annoyed about.
-      p.rx = 50;
-      p.ry = 52;
+      // "Te necesita" — insistencia con techo (design/estados-sofia/03-te-necesita.html).
+      // No es "el server está ocupado": es "te estoy mirando". El único estado
+      // hecho para interrumpir, así que insiste y después se calla sin irse:
+      //   entrada 0-350 ms   ojos +20% de golpe y párpado a 0 (levanta la vista)
+      //   0.35-0.8 s         se asienta en la pose de sostén
+      //   sostén             mirada fija en (−6,−6), 53x53, párpado 0.18
+      //   pulso              brillo 0.4 Hz: 1 → 0.72 → 1 en 2.5 s
+      //   insistencia        doble toque de brillo (1 → 0.6 → 1) cada 25 s
+      //   techo              cinco avisos (125.8 s) y queda quieto en la pose
+      //                      de sostén; si el bridge sigue pidiendo, no reinicia
+      //                      (una alarma que se repite es decoración).
+      // Nunca usa el calor del ojo (atención no es falla) ni el parpadeo del
+      // idle: está mirando a la persona, no esperando el próximo tick.
+      const uint32_t kSettleMs = 800;                       // fin de la entrada
+      const uint32_t kStepMs = 25000;                       // un aviso cada 25 s
+      const uint32_t kWarnMs = 300;                         // lo que dura el doble toque
+      const uint32_t kCeilingMs = kSettleMs + 5u * kStepMs; // 125 800 ms
+      genericBlink = false;
+      p.rx = 53;
+      p.ry = 53;
+      p.lid = 0.18f;
+      p.gazeX = -6.0f;
       p.gazeY = -6.0f;
-      if (ageMs < 4000) {
-        // A slow sway, so the attention is alive but clearly held on the owner.
-        p.gazeX = sinf((float)ageMs * 0.0009f) * 5.0f;
-        p.bob = sinf((float)nowMs * 0.0045f) * 2.0f;
-      } else if (ageMs < 12000) {
-        // Asking: the head turns and tips, the eyes stay on the owner.
-        float t = (float)(ageMs - 4000) / 8000.0f;
-        p.tilt = 4.5f * sinf((float)ageMs * 0.0011f);
-        p.turn = 0.16f * sinf((float)ageMs * 0.0007f);
-        p.gazeY = -8.0f;
-        p.bob = sinf((float)nowMs * 0.0062f) * 3.0f;
-        // The lower lid comes up a hair: a soft, patient eye, not a squint.
-        p.bottom = 0.10f;
-        (void)t;
+      p.glow = 1.0f;
+      if (ageMs < 350) {
+        float k = (float)ageMs / 350.0f;
+        p.rx = (int)lroundf(48.0f + 9.0f * k);   // 48 → 57
+        p.ry = (int)lroundf(48.0f + 10.0f * k);  // 48 → 58
+        p.lid = 0.06f * (1.0f - k);
+        p.gazeX = -6.0f * k;
+        p.gazeY = -6.0f * k;
+      } else if (ageMs < kSettleMs) {
+        float k = (float)(ageMs - 350) / 450.0f;
+        p.rx = (int)lroundf(57.0f - 4.0f * k);
+        p.ry = (int)lroundf(58.0f - 5.0f * k);
+        p.lid = 0.18f * k;
+      } else if (ageMs < kCeilingMs) {
+        // Sostén: respira el brillo a 0.4 Hz (1 → 0.72 → 1 en 2.5 s).
+        float ph = (float)((ageMs - kSettleMs) % 2500u) / 2500.0f;
+        p.glow = 1.0f - 0.28f * (0.5f - 0.5f * cosf(ph * 6.2831853f));
+        // Y en los primeros 300 ms de cada bloque de 25 s, el doble toque de
+        // la insistencia (dos dips de 150 ms). No corre durante la entrada.
+        uint32_t w = (ageMs - kSettleMs) % kStepMs;
+        if (w < kWarnMs) {
+          float u = (float)(w % 150u) / 150.0f;
+          p.glow = 1.0f - 0.4f * sinf(u * 3.14159265f);
+        }
       } else {
-        // Fidgeting: the look wanders and the head turns further, so the near
-        // eye visibly grows while the far one shrinks.
-        uint32_t t = ageMs - 12000;
-        p.tilt = 3.0f * sinf((float)t * 0.0007f);
-        p.turn = 0.34f * sinf((float)t * 0.0009f);
-        p.gazeX = sinf((float)t * 0.0013f) * 16.0f;
-        p.gazeY = -4.0f + sinf((float)t * 0.0021f) * 3.0f;
-        p.lid = 0.06f + 0.10f * fabsf(sinf((float)t * 0.0026f));
-        p.bob = sinf((float)nowMs * 0.0035f) * 2.5f;
+        // Techo alcanzado: quieto y visible, sin pulso. Se asienta en 1.7 s.
+        float k = (float)(ageMs - kCeilingMs) / 1700.0f;
+        if (k > 1.0f) k = 1.0f;
+        p.rx = (int)lroundf(53.0f - 3.0f * k);  // 53 → 50
+        p.ry = (int)lroundf(53.0f - 3.0f * k);
+        p.lid = 0.18f + 0.04f * k;              // 0.18 → 0.22
+        p.gazeX = -6.0f + 1.0f * k;             // −6 → −5
+        p.gazeY = -6.0f + 1.0f * k;
       }
       break;
     }

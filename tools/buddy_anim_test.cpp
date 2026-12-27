@@ -59,34 +59,81 @@ int main() {
     check("the eye box is square", base.rx == base.ry);
   }
 
-  printf("-- waiting (asking the owner): expectant -> pleading -> fidgeting\n");
+  printf("-- waiting (\"te necesita\"): insistencia con techo\n");
   {
-    // 0-4 s: attention held on the owner, eyes up and open, no squint.
-    BuddyPose a = buddyPose(BUDDY_WAITING, 0, 0, seed);
-    check("the expectant look points at the owner", a.gazeY < -3.0f);
-    check("it stays open eyed", a.lid < 0.05f);
-    check("it asks with a wide-ish eye", a.ry >= 50);
-    check("the head is steady in the first band", fabsf(a.turn) < 0.01f);
-    check("the sway is small, not a look-around", fabsf(a.gazeX) <= 5.5f);
+    // design/estados-sofia/03-te-necesita.html: entrada de ojos anchos, sostén
+    // con pulso, doble toque cada 25 s, cinco avisos y techo quieto.
+    BuddyPose ent = buddyPose(BUDDY_WAITING, 350, 350, seed);
+    check("la entrada abre el ojo a 57x58", ent.rx == 57 && ent.ry == 58);
+    check("la entrada abre el párpado a 0", ent.lid < 0.02f);
 
-    // 4-12 s: pleads, tilts and leans in towards the viewer.
-    BuddyPose b = buddyPose(BUDDY_WAITING, 8000, 8000, seed);
-    check("the head turns while asking", fabsf(b.turn) > 0.05f);
-    check("it tilts the whole pair", fabsf(b.tilt) > 0.5f);
-    check("the asking eye lowers its lid a hair", b.bottom > 0.05f);
+    BuddyPose sost = buddyPose(BUDDY_WAITING, 5000, 5000, seed);
+    check("sostén: ojo 53x53", sost.rx == 53 && sost.ry == 53);
+    checkNear("sostén: párpado 0.18", sost.lid, 0.18f, 0.01f);
+    check("sostén: mirada fija en (−6,−6)",
+          fabsf(sost.gazeX + 6.0f) < 0.01f && fabsf(sost.gazeY + 6.0f) < 0.01f);
+    check("no ladea la cabeza", sost.turn == 0.0f && sost.tilt == 0.0f);
+    check("no parpadea al ritmo del idle", !sost.blink);
+    check("no usa el calor del ojo (atención, no falla)", sost.hot == 0.0f);
 
-    // 12 s+: fidgets, the look wanders further than the first band.
-    BuddyPose c = buddyPose(BUDDY_WAITING, 20000, 20000, seed);
-    check("it fidgets when nobody answers", fabsf(c.gazeX) > 6.0f);
-    check("fidgeting turns the head further", fabsf(c.turn) > fabsf(b.turn));
-    check("waiting never narrows the eyes in anger", c.hot < 0.01f);
+    // Pulso de brillo 0.4 Hz: 1 → 0.72 → 1 en 2.5 s.
+    BuddyPose pmax = buddyPose(BUDDY_WAITING, 800, 800, seed);
+    checkNear("el pulso arranca en 1", pmax.glow, 1.0f, 0.01f);
+    BuddyPose pmin = buddyPose(BUDDY_WAITING, 800 + 1250, 800 + 1250, seed);
+    checkNear("el pulso baja a 0.72", pmin.glow, 0.72f, 0.01f);
+    BuddyPose pvuelta = buddyPose(BUDDY_WAITING, 800 + 2500, 800 + 2500, seed);
+    checkNear("y vuelve a 1 en 2.5 s", pvuelta.glow, 1.0f, 0.01f);
 
-    // Nothing in the ladder may read as a squint.
-    bool anySquint = false;
-    for (uint32_t t = 0; t < 20000; t += 137) {
-      if (buddyPose(BUDDY_WAITING, t, t, seed).ry < 45) anySquint = true;
+    // Insistencia: doble toque de 1 → 0.6 → 1 en 300 ms, cada 25 s.
+    BuddyPose toque1 = buddyPose(BUDDY_WAITING, 800 + 75, 800 + 75, seed);
+    checkNear("primer toque a 0.6", toque1.glow, 0.6f, 0.01f);
+    BuddyPose entre = buddyPose(BUDDY_WAITING, 800 + 150, 800 + 150, seed);
+    checkNear("entre toque y toque vuelve a 1", entre.glow, 1.0f, 0.01f);
+    BuddyPose toque2 = buddyPose(BUDDY_WAITING, 800 + 225, 800 + 225, seed);
+    checkNear("segundo toque a 0.6", toque2.glow, 0.6f, 0.01f);
+    BuddyPose fin = buddyPose(BUDDY_WAITING, 800 + 300, 800 + 300, seed);
+    check("al cerrar la ventana retoma el pulso (ya no está el toque)",
+          fin.glow > 0.9f);
+
+    // Cinco ventanas (una cada 25 s) y ninguna más en 200 s.
+    int toques = 0, ventanas = 0;
+    bool dentro = false;
+    uint32_t ultimaVentana = UINT32_MAX;
+    for (uint32_t t = 0; t < 200000; t += 10) {
+      BuddyPose q = buddyPose(BUDDY_WAITING, t, t, seed);
+      bool dip = q.glow < 0.68f;
+      if (dip && !dentro) {
+        toques++;
+        uint32_t v = (t >= 800) ? (t - 800) / 25000u : 0u;
+        if (v != ultimaVentana) { ventanas++; ultimaVentana = v; }
+      }
+      dentro = dip;
     }
-    check("the whole ladder keeps the eyes open", !anySquint);
+    check("cinco avisos: diez toques", toques == 10);
+    check("repartidos en cinco ventanas de 25 s", ventanas == 5);
+
+    // Techo: a partir de los cinco avisos, quieto en la pose de sostén.
+    BuddyPose techo = buddyPose(BUDDY_WAITING, 130000, 130000, seed);
+    check("techo: pose quieta 50x50", techo.rx == 50 && techo.ry == 50);
+    checkNear("techo: párpado 0.22", techo.lid, 0.22f, 0.01f);
+    check("techo: mirada en (−5,−5)",
+          fabsf(techo.gazeX + 5.0f) < 0.01f && fabsf(techo.gazeY + 5.0f) < 0.01f);
+    checkNear("techo: sin pulso, brillo 1", techo.glow, 1.0f, 0.01f);
+    BuddyPose tarde = buddyPose(BUDDY_WAITING, 300000, 300000, seed);
+    check("a los 300 s no reinicia la insistencia",
+          tarde.glow == 1.0f && tarde.rx == 50 && tarde.ry == 50);
+
+    // Nada de calor, nada de achicar el ojo, nada de parpadeo genérico.
+    bool anyHot = false, anySquint = false, anyBlink = false;
+    for (uint32_t t = 0; t < 140000; t += 137) {
+      BuddyPose q = buddyPose(BUDDY_WAITING, t, t, seed);
+      if (q.hot > 0.001f) anyHot = true;
+      if (q.ry < 48) anySquint = true;
+      if (q.blink) anyBlink = true;
+    }
+    check("nunca se calienta", !anyHot);
+    check("el ojo nunca se achica", !anySquint);
+    check("sin parpadeo genérico", !anyBlink);
   }
 
   printf("-- error: startle -> frustration -> apology\n");
