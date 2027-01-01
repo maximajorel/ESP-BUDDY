@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c9d2dd">
+<title>ESP BUDDY · Ventana de conversación con riel</title>
+<style>
+/* Hermes chat — dirección 02.
+   El chat no entra en el popover: es una segunda ventana propia, ancha, con
+   riel de conversaciones a la izquierda. El popover de la bandeja queda para
+   el equipo; esta ventana es para hablar.
+   Lenguaje heredado del panel web: papel, tinta, bordes de 1px, stickers
+   planos, sin gradientes y sin box-shadow. */
+
+:root {
+  --paper: #ffffff;
+  --sky: #dceeff;
+  --gray: #cccccc;
+  --mist: #e9e9e9;
+  --ink: #000000;
+  --blue: #4da2ff;
+  --mint: #55db9c;
+  --lav: #e9ccff;
+  --ember: #fb4903;
+  --sun: #ffd731;
+  --violet: #5c4ade;
+  --ok-ink: #0f7a45;
+  --bad-ink: #b32b00;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --line: 1px solid var(--ink);
+  --hair: 1px solid rgba(0, 0, 0, .16);
+  --r-in: 16px;
+  --r-pill: 1600px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: #c9d2dd;
+  color: var(--ink);
+  font: 16px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+:where(button, [tabindex], input):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.desk { position: relative; width: 980px; height: 700px; overflow: hidden; background: #c9d2dd; }
+.desk-note {
+  position: absolute; left: 18px; top: 16px;
+  font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: rgba(0, 0, 0, .42);
+}
+.dir-note {
+  position: absolute; left: 18px; top: 40px; width: 168px;
+  font-size: 11px; line-height: 1.45; color: rgba(0, 0, 0, .58);
+}
+.dir-note b { display: block; font-size: 10px; letter-spacing: .09em; text-transform: uppercase; margin-bottom: 4px; }
+
+.taskbar { position: absolute; inset: auto 0 0 0; height: 44px; border-top: 1px solid rgba(0,0,0,.28); background: #eef2f7; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 10px; }
+.taskbar .tray-slot { width: 34px; height: 28px; border: 1px solid rgba(0,0,0,.35); background: var(--paper); display: grid; place-items: center; }
+.taskbar .tray-slot .eyes { display: flex; gap: 3px; }
+.taskbar .tray-slot .eyes i { width: 5px; height: 7px; background: #00b4ff; border: 1px solid var(--ink); border-radius: 3px; }
+.taskbar .clock { font-size: 11px; font-weight: 600; color: #10131a; }
+
+/* ── Ventana ────────────────────────────────────────────────────────────── */
+.win-wrap { position: absolute; left: 196px; top: 34px; width: 760px; }
+.win-wrap::before {
+  content: ""; position: absolute; inset: 0; transform: translate(8px, 8px);
+  background: var(--ink); border-radius: var(--r-in);
+}
+.win {
+  position: relative; display: flex; flex-direction: column; height: 610px;
+  background: var(--paper); border: var(--line); border-radius: var(--r-in); overflow: hidden;
+}
+.titlebar { display: flex; align-items: center; gap: 10px; padding: 11px 12px 11px 16px; border-bottom: var(--line); flex: none; }
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand .logo { display: flex; gap: 3px; }
+.brand .logo i { width: 8px; height: 11px; background: #00b4ff; border: 1px solid var(--ink); border-radius: 4px; }
+.brand h1 { font-size: 13px; font-weight: 800; letter-spacing: .16em; }
+/* El titlebar es el mismo componente en todas las ventanas de la app: marca,
+   estado y los tres botones de caption. El chat no inventa un titlebar propio. */
+.win-status { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: rgba(0,0,0,.55); }
+.win-status .dot { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--ink); background: var(--mint); flex: none; }
+.titlebar .spacer { flex: 1; }
+.caption { display: flex; gap: 2px; }
+.caption button { width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 8px; background: none; }
+.caption button:hover { border-color: var(--ink); }
+.caption svg { width: 14px; height: 14px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+
+.split { display: flex; flex: 1; min-height: 0; }
+
+/* ── Riel ───────────────────────────────────────────────────────────────── */
+.rail { width: 224px; flex: none; border-right: var(--line); display: flex; flex-direction: column; background: var(--paper); }
+/* Perfil: el servidor expone varios. `sofi` es el principal y el que viene
+   elegido; el resto se navega desde acá. */
+.rail-perfil { padding: 10px 12px 8px; border-bottom: var(--hair); }
+.rail-perfil .plabel {
+  display: block; font-size: 9px; font-weight: 800; letter-spacing: .11em;
+  text-transform: uppercase; color: rgba(0,0,0,.5); margin-bottom: 4px;
+}
+.perfil-btn {
+  display: flex; align-items: center; gap: 6px; width: 100%; height: 30px; padding: 0 9px;
+  border: 1px solid var(--ink); border-radius: 10px; background: var(--paper);
+  font-size: 12px; font-weight: 700;
+}
+.perfil-btn .tag {
+  font-family: var(--mono); font-size: 9px; font-weight: 400; color: rgba(0,0,0,.5);
+  border-left: var(--hair); padding-left: 6px;
+}
+.perfil-btn svg { width: 12px; height: 12px; margin-left: auto; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
+
+.rail-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px 8px;
+  font-size: 9px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase;
+  color: rgba(0,0,0,.5);
+}
+.rail-head button {
+  height: 24px; padding: 0 9px; border: var(--line); border-radius: var(--r-pill);
+  background: var(--paper); font-size: 10px; font-weight: 700; letter-spacing: 0; text-transform: none;
+}
+.slots { display: grid; gap: 4px; padding: 0 8px; overflow: hidden; }
+.slot {
+  display: grid; gap: 2px; text-align: left; padding: 8px 9px;
+  border: 1px solid transparent; border-radius: 12px; background: none; width: 100%;
+}
+.slot:hover { border-color: rgba(0,0,0,.28); }
+.slot[aria-current="true"] { border-color: var(--ink); background: var(--mist); }
+.slot .top { display: flex; align-items: center; gap: 6px; }
+.slot .top b { font-size: 12px; font-weight: 700; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot .top .pin { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--ink); flex: none; }
+.slot .meta { font-size: 10px; color: rgba(0,0,0,.5); display: flex; gap: 6px; }
+.slot .meta .wait { color: var(--bad-ink); font-weight: 700; }
+.slot.alt .top .pin { background: var(--paper); }
+.slot.now .top .pin { background: var(--sun); }
+.slot.done .top .pin { background: var(--mint); }
+.slot .meta .t { font-family: var(--mono); }
+
+.rail-foot { margin-top: auto; border-top: var(--hair); padding: 10px 12px 12px; display: grid; gap: 6px; }
+.conn { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; }
+.conn .dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--ink); background: var(--mint); flex: none; }
+.conn.fail .dot { background: var(--ember); }
+.rail-foot .url { font-family: var(--mono); font-size: 10px; color: rgba(0,0,0,.55); }
+
+/* ── Columna de conversación ────────────────────────────────────────────── */
+.talk { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.talk-head {
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+  border-bottom: var(--hair);
+}
+.talk-head h2 { font-size: 13px; font-weight: 700; }
+.state {
+  display: flex; align-items: center; gap: 6px; margin-left: auto;
+  border: var(--line); border-radius: var(--r-pill); padding: 3px 10px 3px 8px;
+  font-size: 10px; font-weight: 700;
+}
+.state .pulse { display: flex; gap: 3px; }
+.state .pulse i { width: 4px; height: 4px; border-radius: 50%; background: var(--ink); animation: pulse 1.2s infinite; }
+.state .pulse i:nth-child(2) { animation-delay: .2s; }
+.state .pulse i:nth-child(3) { animation-delay: .4s; }
+@keyframes pulse { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .state .pulse i { animation: none; opacity: .6; } }
+.state .timer { font-family: var(--mono); font-weight: 400; color: rgba(0,0,0,.45); }
+
+.thread { flex: 1; overflow: hidden; padding: 14px 16px 6px; display: flex; flex-direction: column; gap: 14px; }
+.msg { display: flex; gap: 10px; }
+.msg .avatar {
+  width: 26px; height: 26px; flex: none; border: var(--line); border-radius: 9px;
+  background: var(--sky); display: grid; place-items: center; gap: 2px;
+}
+.msg .avatar .eyes { display: flex; gap: 2px; }
+.msg .avatar .eyes i { width: 4px; height: 6px; background: #00b4ff; border-radius: 2px; }
+.msg.me .avatar { background: var(--sun); font-size: 11px; font-weight: 800; }
+.msg .col { min-width: 0; }
+.msg .who { font-size: 9px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: rgba(0,0,0,.45); margin-bottom: 3px; }
+.msg .who time { font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 10px; }
+.msg .who .tag {
+  border: 1px solid rgba(0,0,0,.25); border-radius: 999px; padding: 0 5px;
+  font-family: var(--mono); font-size: 9px; font-weight: 400; letter-spacing: 0; text-transform: none;
+}
+.msg .text { font-size: 13px; line-height: 1.5; }
+.msg .text ul { margin-top: 6px; display: grid; gap: 3px; }
+.msg .text li { padding-left: 14px; position: relative; }
+.msg .text li::before { content: "·"; position: absolute; left: 4px; font-weight: 800; }
+
+.tools { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.tool {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 10px;
+  border: 1px solid rgba(0,0,0,.16); border-radius: 999px;
+  padding: 2px 9px 2px 7px; background: var(--mist);
+}
+.tool .mark { width: 8px; height: 8px; border: 1px solid var(--ink); border-radius: 50%; background: var(--mint); flex: none; }
+.tool.run .mark { background: var(--sun); }
+.tool .dur { color: rgba(0,0,0,.42); }
+.honest { margin-top: 8px; font-size: 10px; color: rgba(0,0,0,.5); border-left: 2px solid var(--gray); padding-left: 8px; line-height: 1.4; }
+
+/* ── La barra de aprobación: ancha, nunca invisible ─────────────────────── */
+.approval {
+  margin: 0 16px 10px; border: var(--line); border-radius: 14px;
+  background: var(--lav); padding: 10px 12px;
+  display: grid; grid-template-columns: 1fr auto; gap: 10px 14px; align-items: center;
+}
+.approval .left { min-width: 0; }
+.approval .kicker { display: flex; align-items: center; gap: 6px; font-size: 9px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+.approval .kicker b { background: var(--ink); color: var(--paper); padding: 1px 6px; border-radius: 999px; font-size: 9px; }
+.approval h3 { font-size: 13px; font-weight: 700; margin-top: 4px; }
+.approval code {
+  display: inline-block; margin-top: 5px; font-family: var(--mono); font-size: 10px;
+  background: var(--paper); border: 1px solid rgba(0,0,0,.22); border-radius: 7px; padding: 3px 7px;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.approval .choices { display: flex; gap: 6px; }
+.approval .choices button {
+  height: 34px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 10px;
+  background: var(--paper); font-size: 11px; font-weight: 700; white-space: nowrap;
+}
+.approval .choices button.go { background: var(--ink); color: var(--paper); }
+.approval .choices button.no { color: var(--bad-ink); border-color: var(--bad-ink); }
+.approval .warn {
+  grid-column: 1 / -1; font-size: 10px; line-height: 1.4;
+  border-top: 1px solid rgba(0,0,0,.2); padding-top: 7px; color: rgba(0,0,0,.62);
+}
+
+/* ── Redactor ───────────────────────────────────────────────────────────── */
+.composer { flex: none; border-top: var(--line); padding: 10px 16px 12px; }
+.composer .row { display: flex; gap: 8px; align-items: flex-end; }
+.composer .field {
+  flex: 1; border: 1px solid var(--ink); border-radius: 12px; padding: 10px 12px;
+  font-size: 13px; min-height: 42px; display: flex; align-items: center; color: rgba(0,0,0,.45);
+}
+.composer .send, .composer .stop {
+  height: 42px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 12px;
+  font-size: 12px; font-weight: 700; display: grid; place-items: center; flex: none;
+}
+.composer .send { background: var(--ink); color: var(--paper); }
+.composer .stop { background: var(--ember); color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="desk">
+  <p class="desk-note">Escritorio · Windows 11</p>
+  <div class="dir-note">
+    <b>Dirección 02</b>
+    Segunda ventana, ancha y anclable. Titlebar universal de la app; el riel
+    navega perfiles primero y sesiones después.
+  </div>
+
+  <div class="win-wrap">
+    <section class="win" aria-label="Sofía · conversación">
+      <header class="titlebar">
+        <div class="brand">
+          <span class="logo" aria-hidden="true"><i></i><i></i></span>
+          <h1>BUDDY</h1>
+        </div>
+        <p class="win-status"><span class="dot" aria-hidden="true"></span>conectado</p>
+        <span class="spacer"></span>
+        <div class="caption">
+          <button type="button" title="Fijar arriba" aria-label="Fijar arriba" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 4 4H6l4-4-1-6zM12 14v6"/></svg>
+          </button>
+          <button type="button" title="Minimizar a la bandeja" aria-label="Minimizar a la bandeja">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
+          </button>
+          <button type="button" title="Cerrar" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="split">
+        <nav class="rail" aria-label="Perfiles y conversaciones">
+          <div class="rail-perfil">
+            <span class="plabel" id="perfilLbl">Perfil</span>
+            <button class="perfil-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="perfilLbl">
+              Sofía
+              <span class="tag">sofi</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+          </div>
+          <div class="rail-head">
+            <span>Sesiones</span>
+            <button type="button">Nueva</button>
+          </div>
+          <ul class="slots">
+            <li>
+              <button class="slot now" type="button" aria-current="true">
+                <span class="top"><span class="pin" aria-hidden="true"></span><b>Calendario de mañana</b></span>
+                <span class="meta"><span class="t">23:43</span><span class="wait">te espera</span></span>
+              </button>
+            </li>
+            <li>
+              <button class="slot done" type="button">
+                <span class="top"><span class="pin" aria-hidden="true"></span><b>Brillo del LCD</b></span>
+                <span class="meta"><span class="t">23:41</span><span>2 herramientas</span></span>
+              </button>
+            </li>
+            <li>
+              <button class="slot alt" type="button">
+                <span class="top"><span class="pin" aria-hidden="true"></span><b>Backup del homelab</b></span>
+                <span class="meta"><span class="t">ayer</span><span>falló</span></span>
+              </button>
+            </li>
+            <li>
+              <button class="slot alt" type="button">
+                <span class="top"><span class="pin" aria-hidden="true"></span><b>Idea para el riel</b></span>
+                <span class="meta"><span class="t">11:02</span><span>sin run</span></span>
+              </button>
+            </li>
+          </ul>
+          <div class="rail-foot">
+            <p class="conn"><span class="dot" aria-hidden="true"></span>conectada</p>
+            <p class="url">sofi.majorel.ar · :8642</p>
+          </div>
+        </nav>
+
+        <div class="talk">
+          <div class="talk-head">
+            <h2>Calendario de mañana</h2>
+            <p class="state" role="status" aria-live="polite">
+              <span class="pulse" aria-hidden="true"><i></i><i></i><i></i></span>
+              esperando aprobación
+              <span class="timer">12 s</span>
+            </p>
+          </div>
+
+          <div class="thread">
+            <div class="msg me">
+              <span class="avatar" aria-hidden="true">M</span>
+              <div class="col">
+                <p class="who">Vos <time>23:43</time></p>
+                <p class="text">¿Y mañana antes de las 9 tengo algo en el calendario?</p>
+              </div>
+            </div>
+
+            <div class="msg">
+              <span class="avatar" aria-hidden="true"><span class="eyes"><i></i><i></i></span></span>
+              <div class="col">
+                <p class="who">Sofía <span class="tag">sofi</span> <time>23:43</time></p>
+                <p class="text">
+                  Ya tengo lo del Buddy. Para la agenda tengo que salir al homelab, así que
+                  necesito que me habilites un comando.
+                </p>
+                <div class="tools">
+                  <span class="tool"><span class="mark" aria-hidden="true"></span>poner_brillo <span class="dur">0,8 s</span></span>
+                  <span class="tool"><span class="mark" aria-hidden="true"></span>leer_status <span class="dur">0,2 s</span></span>
+                  <span class="tool run"><span class="mark" aria-hidden="true"></span>esperando permiso</span>
+                </div>
+                <p class="honest">Las herramientas corren en el homelab, no en esta
+                máquina. Acá sólo se ve el nombre y cuánto tardó.</p>
+              </div>
+            </div>
+          </div>
+
+          <section class="approval" aria-labelledby="ap2">
+            <div class="left">
+              <p class="kicker"><b>permiso</b> run 4c1e frenado</p>
+              <h3 id="ap2">Sofía quiere correr un comando en el homelab</h3>
+              <code>ssh homelab 'gcalcli agenda --start 06:00 --end 09:00'</code>
+            </div>
+            <div class="choices">
+              <button type="button">Una vez</button>
+              <button type="button" class="go">Esta sesión</button>
+              <button type="button" class="no">Negar</button>
+            </div>
+            <p class="warn">Si cerrás esta ventana con el run acá, el run queda
+            colgado: sin timeout y sin forma de recuperar la aprobación por API.
+            El icono de la bandeja queda marcado hasta que lo resuelvas o lo pares.</p>
+          </section>
+
+          <div class="composer">
+            <div class="row">
+              <p class="field">Escribile a Sofía…</p>
+              <button type="button" class="stop">Parar</button>
+              <button type="button" class="send">Enviar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="taskbar" aria-hidden="true">
+    <span class="tray-slot"><span class="eyes"><i></i><i></i></span></span>
+    <span class="clock">23:43</span>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sofía · conversación</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="chat.css">
+</head>
+<body>
+<div class="win-wrap">
+  <section class="win" aria-label="Sofía · conversación">
+    <!-- Mismo titlebar que el popover: mismo markup, mismas clases. Las dos
+         ventanas comparten el componente; ésta sólo lo estira. -->
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="brand" data-tauri-drag-region>
+        <span class="logo" aria-hidden="true"><i></i><i></i></span>
+        <h1 data-tauri-drag-region>BUDDY</h1>
+      </div>
+      <p class="win-status" id="winStatus"><span class="dot"></span><span id="winStatusText">Sin conectar</span></p>
+      <div class="caption">
+        <button type="button" id="btnPin" title="Fijar arriba" aria-label="Fijar arriba" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 4 4H6l4-4-1-6zM12 14v6"/></svg>
+        </button>
+        <button type="button" id="btnHide" title="Minimizar a la bandeja" aria-label="Minimizar a la bandeja">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
+        </button>
+        <button class="close" type="button" id="btnClose" title="Cerrar" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="split">
+      <!-- Riel: primero el perfil, después las conversaciones, y el estado de
+           conexión quieto en el pie. Ni rastro de la key ni notas del backend:
+           lo que el dueño no puede accionar no se muestra (S4). -->
+      <nav class="rail" aria-label="Perfiles y conversaciones">
+        <div class="rail-perfil">
+          <span class="plabel" id="profileLabel">Perfil</span>
+          <p class="perfil-name" id="profileName" hidden></p>
+          <select class="perfil-select" id="profileSelect" aria-labelledby="profileLabel" hidden></select>
+        </div>
+
+        <div class="rail-head">
+          <span>Conversaciones</span>
+          <button class="chip" type="button" id="btnNew" title="Empezar una conversación nueva">Nueva</button>
+        </div>
+        <ul class="slots" id="slots" aria-label="Conversaciones"></ul>
+
+        <div class="rail-foot">
+          <p class="conn" id="conn" data-online="false">
+            <span class="dot" aria-hidden="true"></span><span id="connText">sin configurar</span>
+          </p>
+          <p class="url" id="connUrl">—</p>
+        </div>
+      </nav>
+
+      <main class="talk">
+        <div class="talk-head">
+          <h2 id="talkTitle">Sofía</h2>
+          <p class="state" id="runState" role="status" aria-live="polite">
+            <span class="pulse" id="runPulse" aria-hidden="true" hidden><i></i><i></i><i></i></span>
+            <span id="runStateText">sin configurar</span>
+          </p>
+        </div>
+
+        <!-- Sin configurar, el hilo se reemplaza por el formulario de
+             dirección. No hay dos superficies peleando por el mismo lugar. -->
+        <section class="connect" id="connect" hidden aria-labelledby="connectTitle">
+          <form class="connect-card" id="connectForm" novalidate>
+            <p class="wizard-kicker">Conexión</p>
+            <h2 id="connectTitle">¿Dónde vive Sofía?</h2>
+            <p class="wizard-help">La dirección del backend de Hermes, con el puerto si no
+            es el de fábrica. La key la lee la app de <b>HERMES_API_KEY</b>: no se escribe acá
+            y no se guarda en ningún archivo.</p>
+            <label class="field">
+              <span>Dirección</span>
+              <input id="connectAddr" name="address" placeholder="sofi.majorel.ar:8642"
+                     autocomplete="off" spellcheck="false" required>
+            </label>
+            <p class="wizard-err" id="connectErr" role="alert" hidden></p>
+            <div class="wizard-actions">
+              <button class="btn" type="submit" id="connectGo">Conectar</button>
+            </div>
+          </form>
+        </section>
+
+        <div class="thread" id="thread"></div>
+
+        <!-- La barra de aprobación se arma con `choices[]` del evento: los
+             botones y sus etiquetas los manda Sofía, no una lista fija acá. -->
+        <section class="approval" id="approval" hidden aria-labelledby="apTitle">
+          <div class="ap-left">
+            <p class="kicker"><b>permiso</b> Sofía está frenada</p>
+            <h3 id="apTitle">Sofía quiere correr un comando</h3>
+            <code id="apCommand"></code>
+          </div>
+          <div class="choices" id="apChoices" role="group" aria-label="Resolver el permiso"></div>
+          <p class="ap-err" id="apErr" role="alert" hidden></p>
+        </section>
+
+        <footer class="composer" id="composer">
+          <form class="row" id="chatForm">
+            <textarea id="chatInput" rows="1" placeholder="Escribile a Sofía…"
+                      aria-label="Mensaje para Sofía" spellcheck="false"></textarea>
+            <button class="stop" type="button" id="btnStop" hidden>Parar</button>
+            <button class="send" type="submit" id="btnSend">Enviar</button>
+          </form>
+          <p class="note-line" id="composerNote" hidden></p>
+        </footer>
+      </main>
+    </div>
+  </section>
+</div>
+<script src="chat.js"></script>
+</body>
+</html>

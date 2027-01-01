@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "02-ventana-riel.html",
+  "handoffs": {
+    "02-ventana-riel.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-11-29T00:39:45.700Z",
+      "startedAt": "2026-11-29T00:46:06.885Z",
+      "implementedAt": "2026-11-29T00:56:22.889Z",
+      "note": "Ventana implementada en el stack real: segunda ventana Tauri 780x648 con titlebar universal, riel con perfil y conversaciones, hilo con chips de herramienta (sólo el nombre), barra de aprobación desde choices[], redactor con Parar y los cuatro estados de error. cargo test 86 verdes, make test 45 verdes. Pendiente: primer turno contra el backend real."
+    }
+  }
+}

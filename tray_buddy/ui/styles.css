@@ -12,31 +12,6 @@
    bandeja. Nada de eso puede quedar fuera del rectángulo de la ventana o el
    sistema lo recorta. */
 
-:root {
-  --paper: #ffffff;
-  --sky: #dceeff;
-  --gray: #cccccc;
-  --mist: #e9e9e9;
-  --ink: #000000;
-  --blue: #4da2ff;
-  --mint: #55db9c;
-  --lav: #e9ccff;
-  --ember: #fb4903;
-  --sun: #ffd731;
-  --violet: #5c4ade;
-  --ok-ink: #0f7a45;
-  --bad-ink: #b32b00;
-  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --line: 1px solid var(--ink);
-  --hair: 1px solid rgba(0, 0, 0, 0.16);
-  --r-card: 20px;
-  --r-lg: 40px;
-  --r-in: 16px;
-  --r-pill: 1600px;
-  --tap: 44px;
-}
-
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
 body {

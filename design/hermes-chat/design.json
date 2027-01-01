@@ -1,0 +1,27 @@
+{
+  "title": "Chat de Sofía (Hermes) en la bandeja",
+  "brief": "Chat con el backend Hermes dentro de tray_buddy: streaming token a token, estado del run (pensando / ejecutando herramienta / esperando aprobación), botón Parar, burbuja de aprobación con los botones que manda el evento, y diagnóstico de conexión diferenciado (sin conexión / key 401 / run falló / timeout). Debe convivir con el popover de 388x660 que ya existe y esconderse al perder el foco, y respetar el lenguaje del panel (papel y tinta, bordes de 1px, stickers planos, sin sombras). Tres estructuras distintas, no tres colores.",
+  "artboards": [
+    {
+      "file": "01-popover-dos-caras.html",
+      "title": "El popover con dos caras",
+      "tradeoff": "Una sola ventana y cero ventanas nuevas: el chat es una pestaña de la misma ventana. El hilo paga con altura (392px) y la aprobación se aprieta contra el redactor; con el input bloqueado mientras corre el run, dos turnos a la vez no entran.",
+      "width": 560,
+      "height": 820
+    },
+    {
+      "file": "02-ventana-riel.html",
+      "title": "Ventana de conversación con riel",
+      "tradeoff": "El chat tiene lugar real: perfiles arriba, sesiones a la izquierda, hilo ancho, aprobación en barra completa y el estado del run legible de lejos. Cuesta una segunda ventana que hay que abrir, anclar y cerrar, y el titlebar universal le deja la identidad del perfil al riel en vez de a la barra de título.",
+      "width": 980,
+      "height": 700
+    },
+    {
+      "file": "03-popover-ensanchado.html",
+      "title": "El popover que se abre al costado",
+      "tradeoff": "Reusa el ensanchado que la agenda ya hace (380 a 752): pedís un cambio, lo ves en el equipo al lado, y el diagnóstico de conexión vive arriba del hilo. A 752px el hilo queda de 396px y el panel del equipo se angosta en secciones que hoy tienen más aire.",
+      "width": 900,
+      "height": 780
+    }
+  ]
+}

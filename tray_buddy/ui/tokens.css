@@ -1,0 +1,33 @@
+/* Buddy · tokens de las ventanas de la app.
+   Esta es la ÚNICA copia del bloque `:root`. Las dos ventanas (`index.html` y
+   `chat.html`) la enlazan ANTES de `styles.css`, así una ventana nueva no
+   duplica la paleta y un cambio de token se ve en las dos a la vez.
+
+   Los valores son los de `design/system.md` §1 (el panel del equipo), y son los
+   mismos que tenía `styles.css` cuando era su único dueño: moverlos de archivo
+   no cambió ni un píxel del popover. */
+
+:root {
+  --paper: #ffffff;
+  --sky: #dceeff;
+  --gray: #cccccc;
+  --mist: #e9e9e9;
+  --ink: #000000;
+  --blue: #4da2ff;
+  --mint: #55db9c;
+  --lav: #e9ccff;
+  --ember: #fb4903;
+  --sun: #ffd731;
+  --violet: #5c4ade;
+  --ok-ink: #0f7a45;
+  --bad-ink: #b32b00;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --line: 1px solid var(--ink);
+  --hair: 1px solid rgba(0, 0, 0, 0.16);
+  --r-card: 20px;
+  --r-lg: 40px;
+  --r-in: 16px;
+  --r-pill: 1600px;
+  --tap: 44px;
+}

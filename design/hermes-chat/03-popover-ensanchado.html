@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c9d2dd">
+<title>ESP BUDDY · El popover que se abre al costado</title>
+<style>
+/* Hermes chat — dirección 03.
+   El popover no cambia de cara ni abre ventana: se ENSANCHA. Ya sabe hacerlo
+   (`.win-wrap.is-expanded` pasa de 380 a 512 cuando se despliega la agenda);
+   acá el mismo mecanismo lleva la ventana a 760 y el chat entra a la derecha
+   del equipo. Nada de lo que ya estaba se mueve de lugar.
+   Lenguaje heredado del panel web: papel, tinta, bordes de 1px, stickers
+   planos, sin gradientes y sin box-shadow. */
+
+:root {
+  --paper: #ffffff;
+  --sky: #dceeff;
+  --gray: #cccccc;
+  --mist: #e9e9e9;
+  --ink: #000000;
+  --blue: #4da2ff;
+  --mint: #55db9c;
+  --lav: #e9ccff;
+  --ember: #fb4903;
+  --sun: #ffd731;
+  --violet: #5c4ade;
+  --ok-ink: #0f7a45;
+  --bad-ink: #b32b00;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --line: 1px solid var(--ink);
+  --hair: 1px solid rgba(0, 0, 0, .16);
+  --r-in: 16px;
+  --r-pill: 1600px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: #c9d2dd;
+  color: var(--ink);
+  font: 16px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+:where(button, [tabindex], input):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.desk { position: relative; width: 900px; height: 780px; overflow: hidden; background: #c9d2dd; }
+.desk-note {
+  position: absolute; left: 18px; top: 16px;
+  font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: rgba(0, 0, 0, .42);
+}
+.dir-note {
+  position: absolute; left: 18px; top: 40px; width: 160px;
+  font-size: 11px; line-height: 1.45; color: rgba(0, 0, 0, .58);
+}
+.dir-note b { display: block; font-size: 10px; letter-spacing: .09em; text-transform: uppercase; margin-bottom: 4px; }
+
+.taskbar { position: absolute; inset: auto 0 0 0; height: 44px; border-top: 1px solid rgba(0,0,0,.28); background: #eef2f7; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 10px; }
+.taskbar .tray-slot { width: 34px; height: 28px; border: 1px solid rgba(0,0,0,.35); background: var(--paper); display: grid; place-items: center; }
+.taskbar .tray-slot .eyes { display: flex; gap: 3px; }
+.taskbar .tray-slot .eyes i { width: 5px; height: 7px; background: #00b4ff; border: 1px solid var(--ink); border-radius: 3px; }
+.taskbar .clock { font-size: 11px; font-weight: 600; color: #10131a; }
+
+/* ── La ventana ensanchada ──────────────────────────────────────────────── */
+.win-wrap { position: absolute; right: 8px; bottom: 60px; width: 752px; }
+.win-wrap::before {
+  content: ""; position: absolute; inset: 0; transform: translate(7px, 7px);
+  background: var(--ink); border-radius: var(--r-in);
+}
+.win {
+  position: relative; display: flex; flex-direction: column; max-height: 660px;
+  background: var(--paper); border: var(--line); border-radius: var(--r-in);
+}
+.win::after {
+  content: ""; position: absolute; right: 24px; bottom: -7px; width: 12px; height: 12px;
+  background: var(--paper); border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink);
+  border-bottom-right-radius: 5px; transform: rotate(45deg);
+}
+
+.titlebar { display: flex; align-items: center; gap: 8px; padding: 12px 12px 10px; flex: none; }
+.brand { display: flex; align-items: center; gap: 8px; flex: 1; }
+.brand .logo { display: flex; gap: 3px; }
+.brand .logo i { width: 8px; height: 11px; background: #00b4ff; border: 1px solid var(--ink); border-radius: 4px; }
+.brand h1 { font-size: 13px; font-weight: 800; letter-spacing: .16em; }
+.win-status { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: rgba(0,0,0,.55); }
+.win-status .dot { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--ink); background: var(--mint); }
+.caption { display: flex; gap: 2px; }
+.caption button { width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 8px; background: none; }
+.caption button:hover { border-color: var(--ink); }
+.caption svg { width: 14px; height: 14px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+
+/* ── Dos columnas: lo que ya existía a la izquierda, el chat a la derecha ── */
+.cols { display: flex; min-height: 0; flex: 1; }
+
+.buddy { width: 356px; flex: none; border-right: var(--line); display: flex; flex-direction: column; }
+.buddy .sec { padding: 9px 12px; }
+.buddy .sec + .sec { border-top: var(--hair); }
+.buddy .sec-head {
+  display: flex; align-items: baseline; gap: 6px; margin-bottom: 7px;
+  font-size: 9px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: rgba(0,0,0,.55);
+}
+.buddy .sec-head .meta { margin-left: auto; letter-spacing: 0; text-transform: none; font-size: 10px; font-weight: 600; color: rgba(0,0,0,.42); }
+.screens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.screen {
+  height: 38px; border: 1px solid rgba(0,0,0,.28); border-radius: 10px; background: var(--paper);
+  display: grid; place-items: center; font-size: 10px; font-weight: 700; text-align: center; line-height: 1.1; padding: 2px;
+}
+.screen[aria-pressed="true"] { background: var(--sun); border-color: var(--ink); }
+.row2 { display: flex; align-items: center; gap: 8px; }
+.slider { flex: 1; height: 26px; border: 1px solid rgba(0,0,0,.24); border-radius: var(--r-pill); background: var(--mist); display: flex; align-items: center; padding: 0 4px; }
+.slider .fill { height: 16px; border-radius: var(--r-pill); background: var(--ink); width: 25%; }
+.pct { font-family: var(--mono); font-size: 11px; font-weight: 700; }
+.field-pill { height: 32px; border: 1px solid var(--ink); border-radius: 10px; background: var(--paper); display: flex; align-items: center; gap: 6px; padding: 0 10px; font-size: 12px; }
+.field-pill .k { color: rgba(0,0,0,.55); }
+
+/* ── La cara nueva: el chat ─────────────────────────────────────────────── */
+.chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.chat-head { padding: 10px 12px 8px; display: flex; align-items: center; gap: 8px; border-bottom: var(--hair); flex: none; }
+.chat-head h2 { font-size: 13px; font-weight: 800; letter-spacing: .02em; }
+.chat-head .url { font-family: var(--mono); font-size: 9px; color: rgba(0,0,0,.5); margin-left: auto; }
+.state {
+  display: flex; align-items: center; gap: 6px; border: var(--line); border-radius: var(--r-pill);
+  padding: 2px 9px 2px 7px; font-size: 10px; font-weight: 700; flex: none;
+}
+.state .pulse { display: flex; gap: 3px; }
+.state .pulse i { width: 4px; height: 4px; border-radius: 50%; background: var(--ink); animation: pulse 1.2s infinite; }
+.state .pulse i:nth-child(2) { animation-delay: .2s; }
+.state .pulse i:nth-child(3) { animation-delay: .4s; }
+@keyframes pulse { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .state .pulse i { animation: none; opacity: .6; } }
+
+/* El diagnóstico vive arriba del hilo, no escondido en Ajustes. */
+.diag {
+  margin: 10px 12px 0; border: var(--line); border-radius: 12px; padding: 8px 10px;
+  background: var(--mist); display: grid; gap: 3px;
+}
+.diag .k { font-size: 9px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: var(--bad-ink); }
+.diag p { font-size: 11px; line-height: 1.4; }
+.diag .ladder { font-family: var(--mono); font-size: 9px; color: rgba(0,0,0,.55); }
+.diag .ladder s { text-decoration-thickness: 1px; }
+
+.thread { flex: 1; overflow: hidden; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.who { display: flex; align-items: baseline; gap: 6px; font-size: 9px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: rgba(0,0,0,.45); }
+.who time { font-weight: 600; letter-spacing: 0; text-transform: none; font-size: 10px; }
+.say { border: var(--line); border-radius: 13px; padding: 8px 10px; font-size: 12.5px; line-height: 1.45; }
+.say.me { background: var(--sun); border-bottom-right-radius: 4px; align-self: flex-end; max-width: 292px; }
+.say.her { background: var(--paper); border-bottom-left-radius: 4px; }
+.tools { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 4px; }
+.tool {
+  display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10px;
+  border: 1px solid rgba(0,0,0,.16); border-radius: 999px; padding: 2px 8px 2px 6px; background: var(--mist);
+}
+.tool .mark { width: 7px; height: 7px; border: 1px solid var(--ink); border-radius: 50%; background: var(--mint); flex: none; }
+.tool.run .mark { background: var(--sun); }
+.tool .dur { color: rgba(0,0,0,.42); }
+
+.approval { margin: 0 12px 10px; border: var(--line); border-radius: 13px; background: var(--lav); padding: 9px 10px; }
+.approval .kicker { display: flex; align-items: center; gap: 6px; font-size: 9px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+.approval .kicker b { background: var(--ink); color: var(--paper); padding: 1px 6px; border-radius: 999px; font-size: 9px; }
+.approval h3 { font-size: 12.5px; font-weight: 700; margin-top: 5px; }
+.approval code {
+  display: block; margin-top: 5px; font-family: var(--mono); font-size: 10px; background: var(--paper);
+  border: 1px solid rgba(0,0,0,.22); border-radius: 7px; padding: 4px 7px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.approval .choices { display: flex; gap: 5px; margin-top: 8px; }
+.approval .choices button { flex: 1; height: 31px; border: 1px solid var(--ink); border-radius: 9px; background: var(--paper); font-size: 11px; font-weight: 700; }
+.approval .choices button.go { background: var(--ink); color: var(--paper); }
+.approval .choices button.no { color: var(--bad-ink); border-color: var(--bad-ink); }
+
+.composer { border-top: var(--hair); padding: 9px 12px 12px; display: grid; gap: 6px; flex: none; }
+.composer .row { display: flex; gap: 5px; align-items: flex-end; }
+.composer .field { flex: 1; border: 1px solid var(--ink); border-radius: 11px; padding: 8px 10px; min-height: 38px; display: flex; align-items: center; font-size: 12.5px; color: rgba(0,0,0,.45); }
+.composer .stop { width: 38px; height: 38px; border: 1px solid var(--ink); border-radius: 11px; background: var(--ember); display: grid; place-items: center; flex: none; }
+.composer .stop svg { width: 12px; height: 12px; fill: var(--ink); }
+.composer .send { width: 38px; height: 38px; border: 1px solid var(--ink); border-radius: 11px; background: var(--ink); color: var(--paper); display: grid; place-items: center; flex: none; }
+.composer .send svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
+.composer .foot { display: flex; gap: 6px; font-size: 9.5px; color: rgba(0,0,0,.48); }
+.composer .foot .right { margin-left: auto; font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="desk">
+  <p class="desk-note">Escritorio · Windows 11</p>
+  <div class="dir-note">
+    <b>Dirección 03</b>
+    La ventana se ensancha como ya lo hace con la agenda. El equipo no se
+    mueve de lugar: pedís “bajá el brillo”, ves el brillo bajar al lado.
+  </div>
+
+  <div class="win-wrap">
+    <section class="win" aria-label="Buddy y Sofía">
+      <header class="titlebar">
+        <div class="brand">
+          <span class="logo" aria-hidden="true"><i></i><i></i></span>
+          <h1>BUDDY</h1>
+        </div>
+        <p class="win-status"><span class="dot" aria-hidden="true"></span>equipo conectado</p>
+        <div class="caption">
+          <button type="button" title="Fijar arriba" aria-label="Fijar arriba" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 4 4H6l4-4-1-6zM12 14v6"/></svg>
+          </button>
+          <button type="button" title="Minimizar a la bandeja" aria-label="Minimizar a la bandeja">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>
+          </button>
+          <button type="button" title="Cerrar" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="cols">
+        <div class="buddy">
+          <section class="sec" aria-labelledby="s3a">
+            <div class="sec-head" id="s3a">Pantalla del LCD <span class="meta">Sofía</span></div>
+            <div class="screens" role="group" aria-label="Elegir pantalla del LCD">
+              <button class="screen" type="button">Inicio</button>
+              <button class="screen" type="button" aria-pressed="true">Sofía</button>
+              <button class="screen" type="button">Foco</button>
+              <button class="screen" type="button">Clima</button>
+            </div>
+          </section>
+
+          <section class="sec" aria-labelledby="s3b">
+            <div class="sec-head" id="s3b">Brillo <span class="meta">recién bajado</span></div>
+            <div class="row2">
+              <div class="slider" role="img" aria-label="Brillo al 25 por ciento"><span class="fill"></span></div>
+              <span class="pct">25 %</span>
+            </div>
+          </section>
+
+          <section class="sec" aria-labelledby="s3c">
+            <div class="sec-head" id="s3c">Foco</div>
+            <div class="field-pill"><span class="k">25:00</span> · Pausado</div>
+          </section>
+
+          <section class="sec" aria-labelledby="s3d">
+            <div class="sec-head" id="s3d">Agenda</div>
+            <div class="field-pill"><span class="k">Mañana</span> · sin mirar todavía</div>
+          </section>
+        </div>
+
+        <div class="chat">
+          <div class="chat-head">
+            <h2>Sofía</h2>
+            <p class="state" role="status" aria-live="polite">
+              <span class="pulse" aria-hidden="true"><i></i><i></i><i></i></span>
+              esperando permiso
+            </p>
+            <span class="url">sofi.majorel.ar · 8642</span>
+          </div>
+
+          <aside class="diag" aria-label="Diagnóstico de conexión">
+            <p class="k">sin conexión con el backend</p>
+            <p>No pude hablar con <b>sofi.majorel.ar</b>. El equipo del Buddy
+            sigue conectado: esto es sólo el chat.</p>
+            <p class="ladder">
+              health 200 ✓ · <s>models 401</s> → <b>key rechazada</b>
+            </p>
+          </aside>
+
+          <div class="thread">
+            <div>
+              <p class="who">Vos <time>23:41</time></p>
+              <p class="say me">Sofi, bajale el brillo al LCD que me está matando a la noche.</p>
+            </div>
+            <div>
+              <p class="who">Sofía <time>23:41</time></p>
+              <div class="say her">
+                Al 25&nbsp;%. Lo vas a ver cambiar en el panel de al lado.
+                <div class="tools">
+                  <span class="tool"><span class="mark" aria-hidden="true"></span>poner_brillo <span class="dur">0,8 s</span></span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="who">Vos <time>23:43</time></p>
+              <p class="say me">¿Y mañana antes de las 9 tengo algo?</p>
+            </div>
+          </div>
+
+          <section class="approval" aria-labelledby="ap3">
+            <p class="kicker"><b>permiso</b> run 4c1e frenado hace 12 s</p>
+            <h3 id="ap3">Correr un comando en el homelab</h3>
+            <code>ssh homelab 'gcalcli agenda'</code>
+            <div class="choices">
+              <button type="button" class="go">Una vez</button>
+              <button type="button">Esta sesión</button>
+              <button type="button" class="no">Negar</button>
+            </div>
+          </section>
+
+          <div class="composer">
+            <div class="row">
+              <p class="field">Escribile a Sofía…</p>
+              <button type="button" class="stop" aria-label="Parar el run">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+              </button>
+              <button type="button" class="send" aria-label="Enviar">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 8 6 8-16-8z"/></svg>
+              </button>
+            </div>
+            <p class="foot">
+              <span>Sin timeout: si cerrás la ventana acá, el run queda colgado y la bandeja lo marca.</span>
+              <span class="right">key 9f2c…7ab1</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="taskbar" aria-hidden="true">
+    <span class="tray-slot"><span class="eyes"><i></i><i></i></span></span>
+    <span class="clock">23:43</span>
+  </div>
+</div>
+</body>
+</html>

@@ -9,11 +9,13 @@
 
 mod api;
 mod autostart;
+mod hermes;
 mod commands;
 mod single_instance;
 #[cfg(test)]
 mod installer_art;
 mod store;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -27,6 +29,16 @@ use tauri::{
 };
 
 const POPOVER: &str = "popover";
+/// La ventana de conversación con Sofía. Es una ventana más, no un modo del
+/// popover: el popover es un panel chico anclado al icono y esto es una
+/// conversación que el dueño deja abierta mientras trabaja.
+const CHAT: &str = "chat";
+
+/// ¿La ventana del chat ya se mostró alguna vez? Se centra la primera vez;
+/// después se respeta el lugar donde el dueño la dejó, porque `Focused(false)`
+/// la esconde y volver a centrarla en cada apertura sería deshacerle el cambio.
+static CHAT_SHOWN: AtomicBool = AtomicBool::new(false);
+
 
 // El ítem del menú de la bandeja, guardado para poder moverle el tilde: un
 // `TrayIcon` no expone su menú, así que la referencia al ítem viaja como estado.
@@ -170,8 +182,26 @@ fn toggle_popover(app: &AppHandle) {
         show_popover(app, None);
     }
 }
+fn chat(app: &AppHandle) -> Option<WebviewWindow> {
+    app.get_webview_window(CHAT)
+}
+
+/// Muestra el chat y le da el foco. La primera vez lo centra: nace escondida y
+/// sin posición recordada, así que sin esto aparecería donde el sistema quiera.
+fn show_chat(app: &AppHandle) {
+    let Some(win) = chat(app) else {
+        return;
+    };
+    if !CHAT_SHOWN.swap(true, Ordering::Relaxed) {
+        let _ = win.center();
+    }
+    let _ = win.show();
+    let _ = win.set_focus();
+}
+
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let chat_item = MenuItem::with_id(app, "chat", "Hablar con Sofía", true, None::<&str>)?;
     let open = MenuItem::with_id(app, "open", "Abrir Buddy", true, None::<&str>)?;
     let setup = MenuItem::with_id(app, "setup", "Cambiar dirección del equipo", true, None::<&str>)?;
     // El tilde sale del registro, no de una preferencia propia: si el dueño lo
@@ -186,7 +216,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     )?;
     app.manage(AutostartMenu(autostart.clone()));
     let quit = MenuItem::with_id(app, "quit", "Salir", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &setup, &autostart, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &chat_item, &setup, &autostart, &quit])?;
 
     let icon = Image::from_bytes(include_bytes!("../icons/tray.png"))?;
 
@@ -198,6 +228,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         // es lo que hace cualquier icono de bandeja en Windows.
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
+            "chat" => show_chat(app),
             "open" => show_popover(app, None),
             // El asistente vive en el popover. El menú no puede abrir un diálogo
             // nativo propio sin duplicar el formulario, así que muestra el
@@ -318,6 +349,13 @@ fn main() {
             commands::popover_state,
             commands::popover_expand,
             commands::popover_pin,
+            commands::chat_state,
+            commands::chat_connect,
+            commands::chat_probe,
+            commands::chat_send,
+            commands::chat_stop,
+            commands::chat_approve,
+            commands::chat_pin,
             commands::open_panel,
         ])
         // Cerrar la ventana no cierra el programa: la esconde. Con `prevent_close`
@@ -328,15 +366,36 @@ fn main() {
                 api.prevent_close();
                 let _ = window.hide();
             }
-            // Clic afuera: se esconde, salvo que el dueño lo haya fijado. Es el
-            // pin el que decide, no la costumbre: fijado queda a la vista aunque
-            // se trabaje en otra ventana.
+            // Clic afuera: cada ventana decide con su propia regla. El popover
+            // se esconde salvo que el dueño lo haya fijado, porque un popover
+            // clavado encima de todo no es un popover. El chat se esconde salvo
+            // que esté fijado **y** salvo que haya una aprobación esperando: una
+            // burbuja que pide permiso no puede desaparecer por un clic en otra
+            // ventana.
+                if !window.is_visible().unwrap_or(false) {
+                    return;
+                }
             WindowEvent::Focused(false) => {
                 let app = window.app_handle();
-                let pinned = app.state::<commands::AppState>().pinned();
-                if !pinned && window.is_visible().unwrap_or(false) {
-                    let _ = window.hide();
-                    *HIDDEN_BY_BLUR.lock().unwrap_or_else(|p| p.into_inner()) = Some(Instant::now());
+                match window.label() {
+                    POPOVER => {
+                        let pinned = app.state::<commands::AppState>().pinned();
+                        if pinned {
+                            return;
+                        }
+                        let _ = window.hide();
+                        *HIDDEN_BY_BLUR.lock().unwrap_or_else(|p| p.into_inner()) =
+                            Some(Instant::now());
+                    }
+                    CHAT => {
+                        let state = app.state::<commands::AppState>();
+                        if state.chat_pinned() || state.chat_pending() {
+                            return;
+                        }
+                        let _ = window.hide();
+                    }
+                    // Una ventana que no conocemos no se esconde sola.
+                    _ => {}
                 }
             }
             _ => {}

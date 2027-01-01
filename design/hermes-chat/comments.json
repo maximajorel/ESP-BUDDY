@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "necczqu4",
+      "file": "02-ventana-riel.html",
+      "selector": "body > div > div:nth-of-type(2) > section > header",
+      "excerpt": "SOFÍA conversación",
+      "comment": "Esto tiene que ser un componente universal en el buddy-tray",
+      "createdAt": "2026-11-29T00:36:30.195Z",
+      "status": "resolved",
+      "sentAt": "2026-11-29T00:37:47.907Z",
+      "resolvedAt": "2026-11-29T00:38:35.312Z"
+    },
+    {
+      "id": "x56418yk",
+      "file": "02-ventana-riel.html",
+      "selector": "body > div > div:nth-of-type(2) > section > div > div > div:nth-of-type(2) > div:nth-of-type(2)",
+      "excerpt": "SOFÍA 23:43 Ya tengo lo del Buddy. Para la agenda tengo que salir al homelab, así que necesito que me habilites un comando. poner_brillo 0,8 s leer_status 0,2 s esperando permiso Las herramientas corren en el homelab, no en esta máquina. Acá sólo se ve el nombre y cuánto tardó.",
+      "comment": "Entiendo que la API nos provee varios perfiles, sofi es la princopal pero capaz que podemos navegar entre los que existen",
+      "createdAt": "2026-11-29T00:37:02.764Z",
+      "status": "resolved",
+      "sentAt": "2026-11-29T00:37:47.907Z",
+      "resolvedAt": "2026-11-29T00:38:35.312Z"
+    },
+    {
+      "id": "fh2v7i89",
+      "file": "02-ventana-riel.html",
+      "selector": "body > div > div:nth-of-type(2) > section > div > nav > div:nth-of-type(2) > p:nth-of-type(3)",
+      "excerpt": "La API no lista runs ajenos: lo que arrancaste en la app de escritorio o por Telegram no aparece acá.",
+      "comment": "saquemos esto",
+      "createdAt": "2026-11-29T00:37:10.967Z",
+      "status": "resolved",
+      "sentAt": "2026-11-29T00:37:47.907Z",
+      "resolvedAt": "2026-11-29T00:38:35.312Z"
+    },
+    {
+      "id": "uewlc5em",
+      "file": "02-ventana-riel.html",
+      "selector": "body > div > div:nth-of-type(2) > section > div > div > div:nth-of-type(3) > p > span:nth-of-type(3)",
+      "excerpt": "idempotencia por turno",
+      "comment": "saquemos esto",
+      "createdAt": "2026-11-29T00:37:15.474Z",
+      "status": "resolved",
+      "sentAt": "2026-11-29T00:37:47.907Z",
+      "resolvedAt": "2026-11-29T00:38:35.312Z"
+    },
+    {
+      "id": "sfw1jden",
+      "file": "02-ventana-riel.html",
+      "selector": "body > div > div:nth-of-type(2) > section > div > div > div:nth-of-type(3) > p > span:nth-of-type(4)",
+      "excerpt": "un run activo por conversación",
+      "comment": "saquemos esto",
+      "createdAt": "2026-11-29T00:37:20.391Z",
+      "status": "resolved",
+      "sentAt": "2026-11-29T00:37:47.907Z",
+      "resolvedAt": "2026-11-29T00:38:35.312Z"
+    },
+    {
+      "id": "gnwndkrp",
+      "file": "02-ventana-riel.html",
+      "selector": "body > div > div:nth-of-type(2) > section > div > div > div:nth-of-type(3) > p > span:nth-of-type(1)",
+      "excerpt": "key 9f2c…7ab1",
+      "comment": "esto chau",
+      "createdAt": "2026-11-29T00:37:27.127Z",
+      "status": "resolved",
+      "sentAt": "2026-11-29T00:37:47.907Z",
+      "resolvedAt": "2026-11-29T00:38:35.312Z"
+    },
+    {
+      "id": "bmwhywkb",
+      "file": "02-ventana-riel.html",
+      "selector": "body > div > div:nth-of-type(2) > section > div > nav > div:nth-of-type(2) > div > button:nth-of-type(1)",
+      "excerpt": "Probar",
+      "comment": "esto chau",
+      "createdAt": "2026-11-29T00:37:31.385Z",
+      "status": "resolved",
+      "sentAt": "2026-11-29T00:37:47.907Z",
+      "resolvedAt": "2026-11-29T00:38:35.312Z"
+    },
+    {
+      "id": "x5rtlbnv",
+      "file": "02-ventana-riel.html",
+      "selector": "body > div > div:nth-of-type(2) > section > div > nav > div:nth-of-type(2) > div > button:nth-of-type(2)",
+      "excerpt": "Ajustes",
+      "comment": "Esto no se a donde redirigiria",
+      "createdAt": "2026-11-29T00:37:39.699Z",
+      "status": "resolved",
+      "sentAt": "2026-11-29T00:37:47.907Z",
+      "resolvedAt": "2026-11-29T00:38:35.312Z"
+    }
+  ]
+}

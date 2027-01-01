@@ -7,6 +7,7 @@
 //! token y se olvida. Un token de sesión se revoca desde el panel o caduca; una
 //! contraseña guardada en un JSON del usuario no se revoca de ningún lado.
 
+use crate::hermes::Target;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -48,6 +49,14 @@ pub struct Store {
     /// popover.
     #[serde(default)]
     pub pinned: bool,
+    /// Lo mismo para la ventana del chat, con su propio estado: dos ventanas que
+    /// se esconden al perder el foco no pueden compartir una sola preferencia.
+    #[serde(default)]
+    pub chat_pinned: bool,
+    /// A dónde le habla el chat. Ni la key ni el historial viven acá: la key sale
+    /// de `HERMES_API_KEY` y la conversación del servidor.
+    #[serde(default)]
+    pub hermes: Option<Target>,
 }
 
 /// Convierte lo que el dueño escribe en el asistente en una conexión.
@@ -196,6 +205,7 @@ mod tests {
             session: Some("a1b2c3".to_string()),
             expanded: true,
             pinned: true,
+            ..Store::default()
         };
         save(&dir, &original).expect("guardar");
         assert_eq!(load(&dir), original);
