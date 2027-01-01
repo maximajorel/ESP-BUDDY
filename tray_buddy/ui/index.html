@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="tokens.css">
 <title>Buddy</title>
+<link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -30,36 +30,58 @@
     </header>
 
     <div class="body">
-      <!-- 0 · asistente de conexión (S3): tapa el cuerpo hasta que haya un
-           equipo validado, y vuelve a abrirse desde el pie o el menú. -->
+      <!-- 0 · asistente de conexión (diseño tray-deteccion/01): busca el equipo
+           por mDNS en la red local y deja el ingreso manual como fallback
+           plegable. Tapa el cuerpo hasta que haya un equipo validado, y vuelve
+           a abrirse desde el pie o el menú. -->
       <section class="wizard" id="wizard" hidden aria-labelledby="wizTitle">
         <form class="wizard-card" id="wizardForm" novalidate>
           <p class="wizard-kicker">Conexión</p>
           <h2 id="wizTitle">¿Dónde está el Buddy?</h2>
-          <p class="wizard-help">La IPv4 que muestra la pantalla del equipo. Si está en tu
-          red, la ves en el panel del router.</p>
 
-          <label class="field">
-            <span>Dirección IPv4</span>
-            <input id="wizAddr" name="addr" inputmode="decimal" placeholder="192.168.4.1"
-                   autocomplete="off" spellcheck="false" required>
-          </label>
-
-          <label class="field field-narrow">
-            <span>Puerto</span>
-            <input id="wizPort" name="port" inputmode="numeric" placeholder="80"
-                   autocomplete="off" spellcheck="false">
-          </label>
-
-          <p class="wizard-err" id="wizErr" role="alert" hidden></p>
-
-          <div class="wizard-actions">
-            <button class="btn" type="submit" id="wizGo">Conectar</button>
-            <button class="btn ghost" type="button" id="wizCancel" hidden>Cancelar</button>
+          <div class="scan-card" id="scanCard">
+            <div class="scan-top">
+              <span class="scan-face" aria-hidden="true"><i></i><i></i></span>
+              <div class="scan-text" role="status" aria-live="polite">
+                <b><span id="scanTitle">Buscando en tu red</span></b>
+                <small id="scanSub">Suele tardar unos segundos.</small>
+              </div>
+            </div>
+            <div class="scan-track" id="scanTrack" aria-hidden="true"><div class="scan-fill"></div></div>
+            <div class="device-list" id="scanDevices" role="group" aria-label="Equipos encontrados" hidden></div>
+            <button class="btn ghost" type="button" id="scanRetry" hidden>Buscar de nuevo</button>
           </div>
 
-          <p class="wizard-note">El puerto de fábrica es <b>80</b>. La dirección se guarda
-          en este equipo y se puede cambiar después.</p>
+          <button class="btn ghost wide" type="button" id="scanCancel">Cancelar búsqueda</button>
+          <button class="btn wide" type="button" id="scanConnect" hidden>Conectar con este Buddy</button>
+
+          <button class="manual-toggle" type="button" id="manualToggle" aria-expanded="false" aria-controls="manualForm">
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg>
+            Ingresar la dirección a mano
+          </button>
+
+          <div class="manual-form" id="manualForm" hidden>
+            <p class="wizard-help" id="manualHelp" hidden>La IPv4 está en la pantalla del
+            equipo, en la sección de red.</p>
+            <div class="field-row">
+              <label class="field">
+                <span>Dirección IPv4</span>
+                <input id="wizAddr" name="addr" inputmode="decimal" placeholder="192.168.4.1"
+                       autocomplete="off" spellcheck="false" required>
+              </label>
+              <label class="field">
+                <span>Puerto</span>
+                <input id="wizPort" name="port" inputmode="numeric" placeholder="80"
+                       autocomplete="off" spellcheck="false">
+              </label>
+            </div>
+            <p class="wizard-err" id="wizErr" role="alert" hidden></p>
+            <button class="btn" type="submit" id="wizGo">Conectar</button>
+            <p class="wizard-note">El puerto de fábrica es <b>80</b>. La dirección se guarda
+            en este equipo y se puede cambiar después.</p>
+          </div>
+
+          <button class="btn ghost" type="button" id="wizCancel" hidden>Cancelar</button>
         </form>
       </section>
 

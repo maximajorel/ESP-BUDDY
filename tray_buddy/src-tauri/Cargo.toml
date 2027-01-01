@@ -13,6 +13,10 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# `IP_MULTICAST_IF` por interfaz para que la consulta mDNS salga por cada IPv4
+# local y no siempre por la interfaz por defecto (Tailscale). Ya estaba en el
+# lockfile vía Tauri.
+socket2 = "0.6"
 # `stream` es lo que permite leer el SSE del chat chunk por chunk en vez de
 # esperar el cuerpo entero; sin eso el stream de Sofía no existe.
 # `rustls-tls` sí: el chat vive detrás del proxy con dominio y cert de Let's
@@ -33,6 +37,9 @@ tokio = { version = "1", features = ["time"] }
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
+  "Win32_Networking_WinSock",
   "Win32_System_Threading",
 ] }
 

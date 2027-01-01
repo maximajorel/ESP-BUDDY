@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c9d2dd">
+<title>Detección del Buddy · 02 · Lista de equipos primero</title>
+<style>
+/* ESP BUDDY · Detección del Buddy — dirección 02.
+   La detección ES la pantalla: una lista de equipos en tu red con esqueleto
+   mientras busca, y el ingreso manual es una pantalla hermana que se abre
+   desde un botón ghost al pie. Sin tarjeta hero: la lista manda. Misma paleta
+   y componentes de design/system.md §1. */
+
+:root {
+  --paper: #ffffff;
+  --sky: #dceeff;
+  --gray: #cccccc;
+  --mist: #e9e9e9;
+  --ink: #000000;
+  --blue: #4da2ff;
+  --mint: #55db9c;
+  --lav: #e9ccff;
+  --ember: #fb4903;
+  --sun: #ffd731;
+  --violet: #5c4ade;
+  --ok-ink: #0f7a45;
+  --bad-ink: #b32b00;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --line: 1px solid var(--ink);
+  --hair: 1px solid rgba(0, 0, 0, 0.16);
+  --r-card: 20px;
+  --r-lg: 40px;
+  --r-in: 16px;
+  --r-pill: 1600px;
+  --tap: 44px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: #c9d2dd;
+  color: var(--ink);
+  font: 16px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+:where(button, [tabindex], input):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.board { width: 1280px; min-height: 800px; padding: 22px 28px 30px; display: grid; gap: 18px; align-content: start; }
+.board-head { display: flex; align-items: baseline; gap: 12px; }
+.board-head h2 { font-size: 20px; font-weight: 900; letter-spacing: -0.03em; }
+.board-head p { font-size: 12px; font-weight: 600; opacity: 0.6; }
+.states { display: grid; grid-template-columns: repeat(3, 380px); gap: 28px; align-items: start; }
+.state { display: grid; gap: 8px; justify-items: start; }
+.state-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(0, 0, 0, 0.55); }
+
+/* La ventana flotante */
+.win-wrap { position: relative; width: 372px; padding: 0 8px 16px 0; }
+.win-wrap::before {
+  content: ""; position: absolute; inset: 0 0 8px 0;
+  transform: translate(7px, 7px); background: var(--ink); border-radius: var(--r-in);
+}
+.win {
+  position: relative; display: flex; flex-direction: column; min-height: 560px;
+  background: var(--paper); border: var(--line); border-radius: var(--r-in);
+}
+.win::after {
+  content: ""; position: absolute; right: 24px; bottom: -7px; width: 12px; height: 12px;
+  background: var(--paper); border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink);
+  border-bottom-right-radius: 5px; transform: rotate(45deg);
+}
+.titlebar {
+  display: flex; align-items: center; gap: 8px; flex: 0 0 auto; min-width: 0;
+  height: 40px; padding-left: 10px; border-bottom: var(--line); border-radius: 15px 15px 0 0;
+}
+.brand { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.brand .logo {
+  width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
+  gap: 2px; border: var(--line); border-radius: var(--r-pill); background: var(--sun);
+}
+.brand .logo i { width: 7px; height: 8px; border-radius: 38%; background: var(--ink); }
+.brand h1 { font-size: 13px; font-weight: 900; letter-spacing: -0.01em; }
+.win-status {
+  margin-left: auto; display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase; white-space: nowrap;
+}
+.win-status .dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--ink); background: var(--ember); }
+.caption { display: flex; flex: 0 0 auto; }
+.caption .cap { width: 34px; height: 40px; display: grid; place-items: center; background: var(--paper); border: 0; border-left: var(--line); }
+.caption .cap:last-child { border-top-right-radius: 15px; }
+.caption svg { width: 12px; height: 12px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+
+.body { padding: 14px; display: grid; gap: 12px; align-content: start; }
+
+/* Encabezado compacto de la pantalla */
+.find-head { display: flex; align-items: baseline; gap: 8px; }
+.find-head h2 { font-size: 18px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; }
+.find-head .count { margin-left: auto; font-family: var(--mono); font-size: 11px; font-weight: 700; opacity: 0.6; }
+.find-status {
+  display: flex; align-items: center; gap: 8px; min-height: 30px;
+  padding: 6px 10px;
+  font-size: 11px; font-weight: 700;
+  background: var(--sky); border: var(--line); border-radius: var(--r-pill);
+}
+.find-status .beacon {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--mint); border: 1px solid var(--ink);
+  animation: beacon 1s ease-in-out infinite alternate;
+}
+@keyframes beacon { from { opacity: 0.35; } to { opacity: 1; } }
+.find-status span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* La lista: esqueleto mientras busca, filas sticker cuando encuentra. */
+.list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.skel {
+  min-height: 58px; padding: 10px;
+  display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center;
+  border: 1px dashed var(--ink);
+  border-radius: var(--r-in);
+  background: var(--paper);
+}
+.skel .bone-face {
+  width: 30px; height: 30px; border-radius: var(--r-pill);
+  background: var(--mist); animation: pulse 1s ease-in-out infinite alternate;
+}
+.skel .bone-lines { display: grid; gap: 6px; }
+.skel .bone-lines i {
+  display: block; height: 10px; border-radius: var(--r-pill);
+  background: var(--mist); animation: pulse 1s ease-in-out infinite alternate;
+}
+.skel .bone-lines i:first-child { width: 62%; }
+.skel .bone-lines i:last-child { width: 38%; }
+.skel:nth-child(2) .bone-face, .skel:nth-child(2) .bone-lines i { animation-delay: 0.2s; }
+.skel:nth-child(3) .bone-face, .skel:nth-child(3) .bone-lines i { animation-delay: 0.4s; }
+@keyframes pulse { from { opacity: 0.45; } to { opacity: 1; } }
+
+.device {
+  width: 100%; min-height: 58px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 11px;
+  text-align: left;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--r-in);
+}
+.device:hover { background: var(--mist); }
+.device[aria-pressed="true"] { background: var(--mint); }
+.device .device-face {
+  width: 30px; height: 30px; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  background: var(--sun); border: var(--line); border-radius: var(--r-pill);
+}
+.device .device-face i { width: 6px; height: 7px; border-radius: 38%; background: var(--ink); }
+.device-main { display: grid; gap: 1px; min-width: 0; }
+.device-main b { font-size: 12px; font-weight: 700; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.device-main small { font-family: var(--mono); font-size: 10px; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tick {
+  margin-left: auto; flex: 0 0 auto;
+  width: 18px; height: 18px; display: grid; place-items: center;
+  border: var(--line); border-radius: var(--r-pill); background: var(--paper);
+}
+.tick svg { width: 10px; height: 10px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.device[aria-pressed="true"] .tick { background: var(--ink); }
+.device[aria-pressed="true"] .tick svg { stroke: var(--paper); }
+
+/* Empty state: los ojos apagados y la acción manual bien visible. */
+.empty {
+  display: grid; gap: 10px; justify-items: center;
+  padding: 18px 14px;
+  text-align: center;
+  border: 1px dashed var(--ink);
+  border-radius: var(--r-card);
+  background: var(--paper);
+}
+.empty .eyes-off {
+  width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--ink); border-radius: var(--r-pill);
+}
+.empty .eyes-off i { width: 11px; height: 10px; border-radius: 38%; background: #00b4ff; }
+.empty b { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+.empty p { font-size: 11px; line-height: 1.4; opacity: 0.7; }
+
+/* Campos y botones */
+.field { display: grid; gap: 4px; }
+.field > span { font-size: 10px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase; }
+.field input {
+  height: var(--tap); padding: 0 12px; font-family: var(--mono); font-size: 13px;
+  color: var(--ink); background: var(--mist); border: var(--line); border-radius: var(--r-in);
+}
+.field-row { display: grid; grid-template-columns: 1fr 108px; gap: 8px; }
+.btn {
+  min-height: var(--tap); padding: 0 16px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase;
+  background: var(--ink); color: var(--paper); border: var(--line); border-radius: var(--r-pill);
+}
+.btn.ghost { background: var(--paper); color: var(--ink); }
+.btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.btn.ghost:hover { background: var(--mist); text-decoration: none; }
+.btn.wide { width: 100%; }
+.foot { display: grid; gap: 8px; margin-top: auto; padding-top: 4px; }
+.foot-note { font-size: 11px; line-height: 1.4; opacity: 0.6; }
+.kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase; opacity: 0.55; }
+.manual-screen { display: grid; gap: 10px; }
+.manual-screen[hidden] { display: none; }
+.find-screen[hidden] { display: none; }
+.helper { font-size: 12px; line-height: 1.45; opacity: 0.75; }
+.err { font-size: 11px; font-weight: 700; color: var(--bad-ink); background: var(--ember); border: var(--line); border-radius: var(--r-in); padding: 8px 10px; }
+.link-btn {
+  padding: 6px 0; background: none; border: 0; justify-self: start;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .find-status .beacon, .skel .bone-face, .skel .bone-lines i { animation: none; }
+}
+</style>
+</head>
+<body>
+<main class="board">
+  <header class="board-head">
+    <h2>Detección del Buddy · Lista de equipos primero</h2>
+    <p>La pantalla de búsqueda es una lista; el ingreso manual es una pantalla hermana con vuelta a buscar.</p>
+  </header>
+
+  <div class="states">
+    <!-- Estado 1 · buscando ----------------------------------------------->
+    <div class="state">
+      <span class="state-tag">01 · Buscando en tu red</span>
+      <div class="win-wrap">
+        <section class="win" aria-label="Buddy">
+          <header class="titlebar">
+            <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i></span><h1>BUDDY</h1></div>
+            <p class="win-status"><span class="dot"></span><span>Sin conectar</span></p>
+            <div class="caption">
+              <span class="cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span>
+              <span class="cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></span>
+            </div>
+          </header>
+          <div class="body">
+            <div class="find-screen">
+              <div class="find-head"><h2>Buddy cerca</h2><span class="count">0</span></div>
+              <div class="find-status" role="status" aria-live="polite">
+                <span class="beacon" aria-hidden="true"></span>
+                <span>Buscando equipos en tu red…</span>
+              </div>
+              <ul class="list" aria-label="Equipos encontrados" aria-busy="true">
+                <li class="skel" aria-hidden="true"><span class="bone-face"></span><span class="bone-lines"><i></i><i></i></span></li>
+                <li class="skel" aria-hidden="true"><span class="bone-face"></span><span class="bone-lines"><i></i><i></i></span></li>
+                <li class="skel" aria-hidden="true"><span class="bone-face"></span><span class="bone-lines"><i></i><i></i></span></li>
+              </ul>
+              <div class="foot">
+                <button class="btn ghost wide" type="button" data-open-manual>Ingresar la dirección a mano</button>
+                <p class="foot-note">Los equipos aparecen solos si están en la misma red que este equipo.</p>
+              </div>
+            </div>
+            <form class="manual-screen" hidden novalidate>
+              <p class="kicker">Conexión manual</p>
+              <h2 class="find-head" style="margin:0"><span style="font-size:18px;font-weight:900;letter-spacing:-0.03em">Ingresar la dirección</span></h2>
+              <p class="helper">La IPv4 que muestra la pantalla del equipo, en la sección de red.</p>
+              <div class="field-row">
+                <label class="field"><span>Dirección IPv4</span><input value="192.168.4.1" inputmode="decimal" autocomplete="off"></label>
+                <label class="field"><span>Puerto</span><input value="80" inputmode="numeric" autocomplete="off"></label>
+              </div>
+              <button class="btn" type="submit">Conectar</button>
+              <button class="link-btn" type="button" data-close-manual>Volver a buscar en la red</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Estado 2 · encontrados ------------------------------------------->
+    <div class="state">
+      <span class="state-tag">02 · Dos equipos en tu red</span>
+      <div class="win-wrap">
+        <section class="win" aria-label="Buddy">
+          <header class="titlebar">
+            <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i></span><h1>BUDDY</h1></div>
+            <p class="win-status"><span class="dot"></span><span>Sin conectar</span></p>
+            <div class="caption">
+              <span class="cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span>
+              <span class="cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></span>
+            </div>
+          </header>
+          <div class="body">
+            <div class="find-screen">
+              <div class="find-head"><h2>Buddy cerca</h2><span class="count">2</span></div>
+              <div class="find-status" role="status">
+                <span class="beacon" aria-hidden="true" style="animation:none"></span>
+                <span>Elegí cuál es el tuyo</span>
+              </div>
+              <ul class="list" aria-label="Equipos encontrados">
+                <li>
+                  <button class="device" type="button" aria-pressed="true">
+                    <span class="device-face" aria-hidden="true"><i></i><i></i></span>
+                    <span class="device-main">
+                      <b>ESP32-GADGET-3F2A9C</b>
+                      <small>192.168.0.42 · :80 · 3F:2A:9C</small>
+                    </span>
+                    <span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></span>
+                  </button>
+                </li>
+                <li>
+                  <button class="device" type="button" aria-pressed="false">
+                    <span class="device-face" aria-hidden="true"><i></i><i></i></span>
+                    <span class="device-main">
+                      <b>ESP32-GADGET-7C10B4</b>
+                      <small>192.168.0.57 · :80 · 7C:10:B4</small>
+                    </span>
+                    <span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3.5"/></svg></span>
+                  </button>
+                </li>
+              </ul>
+              <div class="foot">
+                <button class="btn wide" type="button">Conectar con este Buddy</button>
+                <button class="link-btn" type="button" data-open-manual>Ingresar la dirección a mano</button>
+              </div>
+            </div>
+            <form class="manual-screen" hidden novalidate>
+              <p class="kicker">Conexión manual</p>
+              <h2 class="find-head" style="margin:0"><span style="font-size:18px;font-weight:900;letter-spacing:-0.03em">Ingresar la dirección</span></h2>
+              <p class="helper">La IPv4 que muestra la pantalla del equipo, en la sección de red.</p>
+              <div class="field-row">
+                <label class="field"><span>Dirección IPv4</span><input value="192.168.4.1" inputmode="decimal" autocomplete="off"></label>
+                <label class="field"><span>Puerto</span><input value="80" inputmode="numeric" autocomplete="off"></label>
+              </div>
+              <button class="btn" type="submit">Conectar</button>
+              <button class="link-btn" type="button" data-close-manual>Volver a buscar en la red</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Estado 3 · nada encontrado --------------------------------------->
+    <div class="state">
+      <span class="state-tag">03 · Nada encontrado</span>
+      <div class="win-wrap">
+        <section class="win" aria-label="Buddy">
+          <header class="titlebar">
+            <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i></span><h1>BUDDY</h1></div>
+            <p class="win-status"><span class="dot"></span><span>Sin conectar</span></p>
+            <div class="caption">
+              <span class="cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span>
+              <span class="cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></span>
+            </div>
+          </header>
+          <div class="body">
+            <div class="find-screen">
+              <div class="find-head"><h2>Buddy cerca</h2><span class="count">0</span></div>
+              <div class="find-status" role="status" style="background:var(--mist)">
+                <span class="beacon" aria-hidden="true" style="background:var(--ember);animation:none"></span>
+                <span>Búsqueda terminada · 0 equipos</span>
+              </div>
+              <div class="empty">
+                <span class="eyes-off" aria-hidden="true"><i></i><i></i></span>
+                <b>No hay ningún Buddy en esta red</b>
+                <p>Puede que esté en otra red o que el router tenga la red aislada. Probá a mano con la IPv4 de la pantalla del equipo.</p>
+              </div>
+              <div class="foot">
+                <button class="btn wide" type="button">Buscar de nuevo</button>
+                <button class="btn ghost wide" type="button" data-open-manual>Ingresar la dirección a mano</button>
+              </div>
+            </div>
+            <form class="manual-screen" hidden novalidate>
+              <p class="kicker">Conexión manual</p>
+              <h2 class="find-head" style="margin:0"><span style="font-size:18px;font-weight:900;letter-spacing:-0.03em">Ingresar la dirección</span></h2>
+              <p class="helper">La IPv4 que muestra la pantalla del equipo, en la sección de red.</p>
+              <div class="field-row">
+                <label class="field"><span>Dirección IPv4</span><input value="192.168.4.1" inputmode="decimal" autocomplete="off"></label>
+                <label class="field"><span>Puerto</span><input value="80" inputmode="numeric" autocomplete="off"></label>
+              </div>
+              <p class="err" role="alert">No encontré el equipo en 192.168.4.1:80.</p>
+              <button class="btn" type="submit">Conectar</button>
+              <button class="link-btn" type="button" data-close-manual>Volver a buscar en la red</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+document.querySelectorAll('.device').forEach(function (row) {
+  row.addEventListener('click', function () {
+    var list = row.closest('.list');
+    list.querySelectorAll('.device').forEach(function (other) {
+      other.setAttribute('aria-pressed', String(other === row));
+    });
+  });
+});
+document.querySelectorAll('[data-open-manual]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var body = btn.closest('.body');
+    body.querySelector('.find-screen').hidden = true;
+    body.querySelector('.manual-screen').hidden = false;
+  });
+});
+document.querySelectorAll('[data-close-manual]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var body = btn.closest('.body');
+    body.querySelector('.manual-screen').hidden = true;
+    body.querySelector('.find-screen').hidden = false;
+  });
+});
+</script>
+</body>
+</html>

@@ -34,6 +34,12 @@ let status = null;
 let selectedMinutes = 25;
 let connection = null;
 let wizardOpen = false;
+/** Estado del buscador mDNS del wizard: idle | searching | found | none | cancelled. */
+let wizardScan = "idle";
+let wizardFound = [];
+let wizardSelected = 0;
+/** Generación de la búsqueda: una respuesta vieja no pisa el estado actual. */
+let wizardScanSeq = 0;
 let calendarAsksSession = false;
 /** Último `GET /api/calendar`: la agenda lo usa para las palabras de S6. */
 let lastCalendar = null;
@@ -82,12 +88,17 @@ function openWizard() {
   if (connection) {
     $("wizAddr").value = connection.host;
     $("wizPort").value = connection.port === 80 ? "" : String(connection.port);
+  } else {
+    $("wizAddr").value = "";
+    $("wizPort").value = "";
   }
-  $("wizAddr").focus();
-  $("wizAddr").select();
+  setManualOpen(false);
+  startDiscovery();
 }
 
 function closeWizard() {
+  // Cualquier búsqueda en vuelo queda vieja: si contesta después, se ignora.
+  wizardScanSeq++;
   wizardOpen = false;
   $("wizard").hidden = true;
   sections().forEach((section) => {
@@ -102,17 +113,135 @@ function wizError(message) {
   box.hidden = false;
 }
 
-async function submitWizard(event) {
-  event.preventDefault();
-  const host = $("wizAddr").value.trim();
-  const port = $("wizPort").value.trim();
-  if (!host) {
-    wizError("Falta la dirección del equipo");
+// ── detección del Buddy (mDNS) ──────────────────────────────────────────────
+
+function setManualOpen(open) {
+  $("manualToggle").setAttribute("aria-expanded", open ? "true" : "false");
+  $("manualForm").hidden = !open;
+  // La ayuda de la IPv4 es del estado "nada encontrado" (03): con equipos
+  // encontrados el diseño no la muestra.
+  $("manualHelp").hidden = !open || wizardScan === "found";
+}
+
+function renderWizardDevices() {
+  const list = $("scanDevices");
+  list.textContent = "";
+  wizardFound.forEach((buddy, index) => {
+    const pressed = index === wizardSelected;
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "device";
+    row.setAttribute("aria-pressed", pressed ? "true" : "false");
+    const face = document.createElement("span");
+    face.className = "mini-face";
+    face.setAttribute("aria-hidden", "true");
+    face.innerHTML = "<i></i><i></i>";
+    const main = document.createElement("span");
+    main.className = "device-main";
+    const name = document.createElement("b");
+    name.textContent = buddy.name;
+    const detail = document.createElement("small");
+    detail.textContent =
+      buddy.host + " · :" + buddy.port + (buddy.mac ? " · " + buddy.mac : "");
+    main.appendChild(name);
+    main.appendChild(detail);
+    row.appendChild(face);
+    row.appendChild(main);
+    if (pressed) {
+      const pill = document.createElement("span");
+      pill.className = "device-pill";
+      pill.textContent = "En tu red";
+      row.appendChild(pill);
+    }
+    row.addEventListener("click", () => {
+      wizardSelected = index;
+      renderWizardDevices();
+    });
+    list.appendChild(row);
+  });
+}
+
+function renderWizardScan() {
+  const searching = wizardScan === "searching";
+  const found = wizardScan === "found";
+  $("scanTrack").hidden = !searching;
+  $("scanCancel").hidden = !searching;
+  $("scanConnect").hidden = !found;
+  $("scanRetry").hidden = wizardScan !== "none" && wizardScan !== "cancelled";
+  $("scanDevices").hidden = !found;
+  const title = $("scanTitle");
+  title.classList.toggle("scan-dots", searching);
+  if (searching) {
+    title.textContent = "Buscando en tu red";
+    $("scanSub").textContent = "Suele tardar unos segundos.";
+    $("scanDevices").textContent = "";
+  } else if (found) {
+    title.textContent = "Encontré " + wizardFound.length + " en tu red";
+    $("scanSub").textContent = "Elegí cuál es el tuyo.";
+    renderWizardDevices();
+  } else if (wizardScan === "cancelled") {
+    title.textContent = "Búsqueda cancelada";
+    $("scanSub").textContent = "Podés buscar de nuevo o ingresar la dirección a mano.";
+    $("scanDevices").textContent = "";
+  } else {
+    title.textContent = "No encontré ningún Buddy";
+    $("scanSub").textContent = "Puede que el router tenga la red aislada.";
+    $("scanDevices").textContent = "";
+  }
+  $("manualHelp").hidden = $("manualForm").hidden || found;
+}
+
+async function startDiscovery() {
+  const seq = ++wizardScanSeq;
+  wizardScan = "searching";
+  wizardFound = [];
+  wizardSelected = 0;
+  $("wizErr").hidden = true;
+  renderWizardScan();
+  if (!invoke) {
+    // Cáscara sin Tauri: no hay red que consultar, va directo al manual.
+    wizardScan = "none";
+    renderWizardScan();
+    $("scanSub").textContent =
+      "Sin la app no puedo buscar en tu red; ingresá la dirección a mano.";
+    $("manualHelp").hidden = false;
+    setManualOpen(true);
     return;
   }
-  const address = port ? `${host}:${port}` : host;
+  try {
+    const found = await invoke("discover_buddies", { timeoutMs: 2200 });
+    if (seq !== wizardScanSeq || !wizardOpen) return;
+    wizardFound = Array.isArray(found) ? found : [];
+    wizardScan = wizardFound.length ? "found" : "none";
+    renderWizardScan();
+    if (!wizardFound.length) {
+      // Sin resultados, el camino manual queda a la vista (estado 03).
+      setManualOpen(true);
+      $("wizAddr").focus();
+    }
+  } catch (error) {
+    if (seq !== wizardScanSeq || !wizardOpen) return;
+    wizardFound = [];
+    wizardScan = "none";
+    renderWizardScan();
+    $("scanSub").textContent =
+      "No pude consultar la red; ingresá la dirección a mano.";
+    setManualOpen(true);
+  }
+}
 
-  const go = $("wizGo");
+function cancelDiscovery() {
+  wizardScanSeq++;
+  wizardScan = "cancelled";
+  renderWizardScan();
+  $("manualHelp").hidden = false;
+  setManualOpen(true);
+  $("wizAddr").focus();
+}
+
+async function saveConnection(address, button) {
+  const go = button ?? $("wizGo");
+  const label = go.textContent;
   go.disabled = true;
   go.textContent = "Probando…";
   $("wizErr").hidden = true;
@@ -121,12 +250,31 @@ async function submitWizard(event) {
     closeWizard();
     await refresh();
   } catch (error) {
-    // Rust ya devolvió el texto en castellano del firmware o del transporte.
+    // El error vive en el fallback manual (estado 03): se abre para que se lea.
+    setManualOpen(true);
     wizError(error?.message ?? "No pude conectarme con el equipo");
   } finally {
     go.disabled = false;
-    go.textContent = "Conectar";
+    go.textContent = label;
   }
+}
+
+async function submitWizard(event) {
+  event.preventDefault();
+  const host = $("wizAddr").value.trim();
+  const port = $("wizPort").value.trim();
+  if (!host) {
+    setManualOpen(true);
+    wizError("Falta la dirección del equipo");
+    return;
+  }
+  await saveConnection(port ? host + ":" + port : host, $("wizGo"));
+}
+
+async function connectSelectedBuddy() {
+  const buddy = wizardFound[wizardSelected];
+  if (!buddy) return;
+  await saveConnection(buddy.host + ":" + buddy.port, $("scanConnect"));
 }
 
 // ── pantalla del LCD (S9) ───────────────────────────────────────────────────
@@ -1491,6 +1639,14 @@ function wireWizard() {
   $("wizardForm").addEventListener("submit", submitWizard);
   $("wizCancel").addEventListener("click", closeWizard);
   $("connPill").addEventListener("click", openWizard);
+  $("manualToggle").addEventListener("click", () => {
+    const open = $("manualToggle").getAttribute("aria-expanded") === "true";
+    setManualOpen(!open);
+    if (!open) $("wizAddr").focus();
+  });
+  $("scanCancel").addEventListener("click", cancelDiscovery);
+  $("scanRetry").addEventListener("click", () => startDiscovery());
+  $("scanConnect").addEventListener("click", () => connectSelectedBuddy());
   // El menú de la bandeja no puede dibujar el formulario: pide abrir el
   // asistente, que vive acá.
   listen?.("buddy://setup", () => openWizard());

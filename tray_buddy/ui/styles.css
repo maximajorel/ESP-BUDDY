@@ -408,11 +408,95 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .field input:focus-visible { outline: 2px solid var(--violet); outline-offset: 1px; }
 .field-narrow { max-width: 120px; }
 .wizard-err {
-  padding: 8px 10px; background: var(--ember); color: #ffffff;
+  /* Sobre el sticker ember va tinta negra (system.md §1): blanco sobre ember
+     daba 3.5:1 y --bad-ink daba 1.85:1; negro da 6.06:1 (AA). */
+  padding: 8px 10px; background: var(--ember); color: var(--ink);
   border: var(--line); border-radius: var(--r-in);
   font-size: 11px; font-weight: 700; line-height: 1.35;
 }
 .wizard-err[hidden] { display: none; }
+
+/* Detección del Buddy (tray-deteccion/01): tarjeta de estado --sky con barra
+   de barrido --mint, lista de equipos y fallback manual plegable. */
+.scan-card {
+  display: grid; gap: 10px;
+  padding: 12px;
+  background: var(--sky);
+  border: var(--line);
+  border-radius: var(--r-card);
+}
+.scan-card[hidden] { display: none; }
+.scan-top { display: flex; align-items: center; gap: 10px; }
+.scan-face {
+  width: 36px; height: 36px; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  background: var(--ink); border-radius: var(--r-in);
+}
+.scan-face i { width: 9px; height: 11px; border-radius: 38%; background: #00b4ff; }
+.scan-text { display: grid; gap: 1px; min-width: 0; }
+.scan-text b { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+.scan-text small { font-size: 11px; opacity: 0.7; }
+.scan-track {
+  height: 6px; border-radius: var(--r-pill);
+  background: var(--mist); border: var(--hair);
+  overflow: hidden;
+}
+.scan-track[hidden] { display: none; }
+.scan-fill {
+  height: 100%; border-radius: var(--r-pill);
+  background: var(--mint); border-right: 1px solid var(--ink);
+  animation: scan-sweep 1.6s ease-in-out infinite alternate;
+}
+@keyframes scan-sweep { from { width: 18%; } to { width: 78%; } }
+.scan-dots::after { content: "…"; animation: scan-dots 1.2s steps(4, end) infinite; }
+@keyframes scan-dots { 0% { opacity: 0.2; } 50% { opacity: 1; } 100% { opacity: 0.2; } }
+.device-list { display: grid; gap: 6px; }
+.device-list[hidden] { display: none; }
+.device {
+  width: 100%; min-height: var(--tap);
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; text-align: left;
+  background: var(--paper); color: var(--ink);
+  border: var(--line); border-radius: var(--r-in);
+}
+.device:hover { background: var(--mist); }
+.device[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.device .mini-face {
+  width: 26px; height: 26px; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  background: var(--sun); border: var(--line); border-radius: var(--r-pill);
+}
+.device .mini-face i { width: 6px; height: 7px; border-radius: 38%; background: var(--ink); }
+.device-main { display: grid; gap: 1px; min-width: 0; }
+.device-main b { font-size: 12px; font-weight: 700; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.device-main small { font-family: var(--mono); font-size: 10px; opacity: 0.72; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.device-pill {
+  margin-left: auto; flex: 0 0 auto;
+  padding: 3px 8px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase;
+  color: var(--ink);
+  background: var(--mint);
+  border: var(--line);
+  border-radius: var(--r-pill);
+}
+.btn.wide { width: 100%; }
+.btn[hidden] { display: none; }
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) 108px; gap: 8px; }
+.field { min-width: 0; }
+.field input { width: 100%; min-width: 0; }
+.manual-toggle {
+  justify-self: start;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 0;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase;
+  background: none; border: 0;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.manual-toggle svg { width: 10px; height: 10px; fill: none; stroke: var(--ink); stroke-width: 1.8; transition: transform 0.15s ease; }
+.manual-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.manual-form { display: grid; gap: 10px; }
+.manual-form[hidden] { display: none; }
+.manual-form .wizard-help[hidden] { display: none; }
 
 .focus-custom { display: flex; align-items: flex-end; gap: 8px; }
 .focus-custom[hidden] { display: none; }

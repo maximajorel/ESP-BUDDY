@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c9d2dd">
+<title>Detección del Buddy · 01 · El wizard que ya está, ahora busca</title>
+<style>
+/* ESP BUDDY · Detección del Buddy — dirección 01.
+   Evoluciona el wizard actual ("¿Dónde está el Buddy?") sin cambiar su
+   estructura: misma tarjeta, mismos campos, misma ventana de 380 px. Lo nuevo
+   es una tarjeta de estado en --sky arriba del formulario y el ingreso manual
+   como fallback plegable. Paleta y componentes de design/system.md §1. */
+
+:root {
+  --paper: #ffffff;
+  --sky: #dceeff;
+  --gray: #cccccc;
+  --mist: #e9e9e9;
+  --ink: #000000;
+  --blue: #4da2ff;
+  --mint: #55db9c;
+  --lav: #e9ccff;
+  --ember: #fb4903;
+  --sun: #ffd731;
+  --violet: #5c4ade;
+  --ok-ink: #0f7a45;
+  --bad-ink: #b32b00;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --line: 1px solid var(--ink);
+  --hair: 1px solid rgba(0, 0, 0, 0.16);
+  --r-card: 20px;
+  --r-lg: 40px;
+  --r-in: 16px;
+  --r-pill: 1600px;
+  --tap: 44px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: #c9d2dd;
+  color: var(--ink);
+  font: 16px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+:where(button, [tabindex], input):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* ── La lámina: tres estados de la misma ventana ────────────────────────── */
+.board {
+  width: 1280px;
+  min-height: 800px;
+  padding: 22px 28px 30px;
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}
+.board-head { display: flex; align-items: baseline; gap: 12px; }
+.board-head h2 { font-size: 20px; font-weight: 900; letter-spacing: -0.03em; }
+.board-head p { font-size: 12px; font-weight: 600; opacity: 0.6; }
+.states { display: grid; grid-template-columns: repeat(3, 380px); gap: 28px; align-items: start; }
+.state { display: grid; gap: 8px; justify-items: start; }
+.state-tag {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.55);
+}
+
+/* ── La ventana flotante (misma losa y pico que tray-buddy/01) ──────────── */
+.win-wrap { position: relative; width: 372px; padding: 0 8px 16px 0; }
+.win-wrap::before {
+  content: "";
+  position: absolute; inset: 0 0 8px 0;
+  transform: translate(7px, 7px);
+  background: var(--ink);
+  border-radius: var(--r-in);
+}
+.win {
+  position: relative;
+  display: flex; flex-direction: column;
+  min-height: 560px;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--r-in);
+}
+.win::after {
+  content: "";
+  position: absolute; right: 24px; bottom: -7px;
+  width: 12px; height: 12px;
+  background: var(--paper);
+  border-right: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  border-bottom-right-radius: 5px;
+  transform: rotate(45deg);
+}
+
+.titlebar {
+  display: flex; align-items: center; gap: 8px;
+  flex: 0 0 auto; min-width: 0; height: 40px; padding-left: 10px;
+  border-bottom: var(--line);
+  border-radius: 15px 15px 0 0;
+}
+.brand { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.brand .logo {
+  width: 26px; height: 26px; display: flex; align-items: center; justify-content: center;
+  gap: 2px; border: var(--line); border-radius: var(--r-pill); background: var(--sun);
+}
+.brand .logo i { width: 7px; height: 8px; border-radius: 38%; background: var(--ink); }
+.brand h1 { font-size: 13px; font-weight: 900; letter-spacing: -0.01em; }
+.win-status {
+  margin-left: auto; display: flex; align-items: center; gap: 5px;
+  min-width: 0; overflow: hidden;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.win-status .dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--ink); background: var(--ember); }
+.caption { display: flex; flex: 0 0 auto; }
+.caption .cap {
+  width: 34px; height: 40px; display: grid; place-items: center;
+  background: var(--paper); border: 0; border-left: var(--line);
+}
+.caption .cap:last-child { border-top-right-radius: 15px; }
+.caption svg { width: 12px; height: 12px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+
+.body { padding: 14px; display: grid; gap: 12px; align-content: start; }
+
+/* ── El wizard ──────────────────────────────────────────────────────────── */
+.wizard-card { display: grid; gap: 10px; }
+.wizard-kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase; opacity: 0.55; }
+h2.wizard-title { font-size: 21px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; }
+.wizard-help { font-size: 12px; line-height: 1.45; opacity: 0.75; }
+
+/* Tarjeta de estado: sticker --sky, borde de tinta, radio de tarjeta. */
+.scan-card {
+  display: grid; gap: 10px;
+  padding: 12px;
+  background: var(--sky);
+  border: var(--line);
+  border-radius: var(--r-card);
+}
+.scan-top { display: flex; align-items: center; gap: 10px; }
+.scan-face {
+  width: 36px; height: 36px; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  background: var(--ink); border-radius: var(--r-in);
+}
+.scan-face i { width: 9px; height: 11px; border-radius: 38%; background: #00b4ff; }
+.scan-text { display: grid; gap: 1px; min-width: 0; }
+.scan-text b { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+.scan-text small { font-size: 11px; opacity: 0.7; }
+
+/* Barra de barrido: pista --mist, relleno --mint. Sin gradientes. */
+.scan-track {
+  height: 6px; border-radius: var(--r-pill);
+  background: var(--mist); border: var(--hair);
+  overflow: hidden;
+}
+.scan-fill {
+  height: 100%; border-radius: var(--r-pill);
+  background: var(--mint); border-right: 1px solid var(--ink);
+  animation: sweep 1.6s ease-in-out infinite alternate;
+}
+@keyframes sweep { from { width: 18%; } to { width: 78%; } }
+.scan-dots::after { content: "…"; animation: dots 1.2s steps(4, end) infinite; }
+@keyframes dots { 0% { opacity: 0.2; } 50% { opacity: 1; } 100% { opacity: 0.2; } }
+
+/* Fila de equipo encontrado */
+.device-list { display: grid; gap: 6px; }
+.device {
+  width: 100%; min-height: var(--tap);
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--r-in);
+}
+.device:hover { background: var(--mist); }
+.device[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.device .mini-face {
+  width: 26px; height: 26px; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  background: var(--sun); border: var(--line); border-radius: var(--r-pill);
+}
+.device .mini-face i { width: 6px; height: 7px; border-radius: 38%; background: var(--ink); }
+.device-main { display: grid; gap: 1px; min-width: 0; }
+.device-main b { font-size: 12px; font-weight: 700; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.device-main small { font-family: var(--mono); font-size: 10px; opacity: 0.72; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill {
+  margin-left: auto; flex: 0 0 auto;
+  padding: 3px 8px;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase;
+  color: var(--ink);
+  background: var(--mint);
+  border: var(--line);
+  border-radius: var(--r-pill);
+}
+
+/* Campos, botones y nota: los del wizard actual. */
+.field { display: grid; gap: 4px; min-width: 0; }
+.field > span { font-size: 10px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase; }
+.field input {
+  width: 100%; min-width: 0;
+  height: var(--tap); padding: 0 12px;
+  font-family: var(--mono); font-size: 13px;
+  color: var(--ink);
+  background: var(--mist);
+  border: var(--line);
+  border-radius: var(--r-in);
+}
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) 108px; gap: 8px; }
+.btn {
+  min-height: var(--tap); padding: 0 16px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase;
+  background: var(--ink); color: var(--paper);
+  border: var(--line); border-radius: var(--r-pill);
+}
+.btn.ghost { background: var(--paper); color: var(--ink); }
+.btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.btn.ghost:hover { background: var(--mist); text-decoration: none; }
+.btn.wide { width: 100%; }
+
+/* Fallback manual: enlace discreto que abre los campos. */
+.manual-toggle {
+  justify-self: start;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 0;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.032em; text-transform: uppercase;
+  background: none; border: 0;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.manual-toggle svg { width: 10px; height: 10px; fill: none; stroke: var(--ink); stroke-width: 1.8; transition: transform 0.15s ease; }
+.manual-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.manual-form { display: grid; gap: 10px; }
+.manual-form[hidden] { display: none; }
+.wizard-note { font-size: 11px; line-height: 1.4; opacity: 0.6; }
+.wizard-err {
+  /* Sobre el sticker ember va tinta negra, como manda system.md §1: --bad-ink
+     sobre ember daba 1.85:1. Negro sobre #fb4903 da 6.06:1 (AA). */
+  font-size: 11px; font-weight: 700; color: var(--ink);
+  background: var(--ember); border: var(--line); border-radius: var(--r-in);
+  padding: 8px 10px;
+}
+.nota-ok { font-size: 11px; font-weight: 700; color: var(--ok-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-fill { animation: none; width: 46%; }
+  .scan-dots::after { animation: none; }
+  .manual-toggle svg { transition: none; }
+}
+</style>
+</head>
+<body>
+<main class="board">
+  <header class="board-head">
+    <h2>Detección del Buddy · El wizard que ya está, ahora busca</h2>
+    <p>Misma tarjeta y mismos campos de hoy; se agrega la tarjeta de estado y el ingreso manual plegable.</p>
+  </header>
+
+  <div class="states">
+    <!-- Estado 1 · buscando ------------------------------------------------->
+    <div class="state">
+      <span class="state-tag">01 · Buscando en tu red</span>
+      <div class="win-wrap">
+        <section class="win" aria-label="Buddy">
+          <header class="titlebar">
+            <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i></span><h1>BUDDY</h1></div>
+            <p class="win-status"><span class="dot"></span><span>Sin conectar</span></p>
+            <div class="caption">
+              <span class="cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span>
+              <span class="cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></span>
+            </div>
+          </header>
+          <div class="body">
+            <form class="wizard-card" novalidate>
+              <p class="wizard-kicker">Conexión</p>
+              <h2 class="wizard-title">¿Dónde está el Buddy?</h2>
+              <div class="scan-card" role="status" aria-live="polite">
+                <div class="scan-top">
+                  <span class="scan-face" aria-hidden="true"><i></i><i></i></span>
+                  <div class="scan-text">
+                    <b><span class="scan-dots">Buscando en tu red</span></b>
+                    <small>Suele tardar unos segundos.</small>
+                  </div>
+                </div>
+                <div class="scan-track" aria-hidden="true"><div class="scan-fill"></div></div>
+              </div>
+              <button class="btn ghost wide" type="button">Cancelar búsqueda</button>
+              <button class="manual-toggle" type="button" aria-expanded="false" data-manual-toggle>
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg>
+                Ingresar la dirección a mano
+              </button>
+              <div class="manual-form" hidden>
+                <div class="field-row">
+                  <label class="field"><span>Dirección IPv4</span><input value="192.168.4.1" inputmode="decimal" autocomplete="off"></label>
+                  <label class="field"><span>Puerto</span><input value="80" inputmode="numeric" autocomplete="off"></label>
+                </div>
+                <button class="btn" type="submit">Conectar</button>
+                <p class="wizard-note">El puerto de fábrica es <b>80</b>. La dirección se guarda en este equipo.</p>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Estado 2 · encontrado (varios) -------------------------------------->
+    <div class="state">
+      <span class="state-tag">02 · Encontró dos equipos</span>
+      <div class="win-wrap">
+        <section class="win" aria-label="Buddy">
+          <header class="titlebar">
+            <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i></span><h1>BUDDY</h1></div>
+            <p class="win-status"><span class="dot"></span><span>Sin conectar</span></p>
+            <div class="caption">
+              <span class="cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span>
+              <span class="cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></span>
+            </div>
+          </header>
+          <div class="body">
+            <form class="wizard-card" novalidate>
+              <p class="wizard-kicker">Conexión</p>
+              <h2 class="wizard-title">¿Dónde está el Buddy?</h2>
+              <div class="scan-card">
+                <div class="scan-top">
+                  <span class="scan-face" aria-hidden="true"><i></i><i></i></span>
+                  <div class="scan-text">
+                    <b>Encontré 2 en tu red</b>
+                    <small>Elegí cuál es el tuyo.</small>
+                  </div>
+                </div>
+                <div class="device-list" role="group" aria-label="Equipos encontrados">
+                  <button class="device" type="button" aria-pressed="true">
+                    <span class="mini-face" aria-hidden="true"><i></i><i></i></span>
+                    <span class="device-main">
+                      <b>ESP32-GADGET-3F2A9C</b>
+                      <small>192.168.0.42 · :80 · 3F:2A:9C</small>
+                    </span>
+                    <span class="pill">En tu red</span>
+                  </button>
+                  <button class="device" type="button" aria-pressed="false">
+                    <span class="mini-face" aria-hidden="true"><i></i><i></i></span>
+                    <span class="device-main">
+                      <b>ESP32-GADGET-7C10B4</b>
+                      <small>192.168.0.57 · :80 · 7C:10:B4</small>
+                    </span>
+                  </button>
+                </div>
+              </div>
+              <button class="btn wide" type="submit">Conectar con este Buddy</button>
+              <button class="manual-toggle" type="button" aria-expanded="false" data-manual-toggle>
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg>
+                Ingresar la dirección a mano
+              </button>
+              <div class="manual-form" hidden>
+                <div class="field-row">
+                  <label class="field"><span>Dirección IPv4</span><input value="192.168.4.1" inputmode="decimal" autocomplete="off"></label>
+                  <label class="field"><span>Puerto</span><input value="80" inputmode="numeric" autocomplete="off"></label>
+                </div>
+                <button class="btn ghost" type="submit">Conectar por dirección</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Estado 3 · nada encontrado + manual abierto ------------------------->
+    <div class="state">
+      <span class="state-tag">03 · Nada encontrado · manual abierto</span>
+      <div class="win-wrap">
+        <section class="win" aria-label="Buddy">
+          <header class="titlebar">
+            <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i></span><h1>BUDDY</h1></div>
+            <p class="win-status"><span class="dot"></span><span>Sin conectar</span></p>
+            <div class="caption">
+              <span class="cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></span>
+              <span class="cap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></span>
+            </div>
+          </header>
+          <div class="body">
+            <form class="wizard-card" novalidate>
+              <p class="wizard-kicker">Conexión</p>
+              <h2 class="wizard-title">¿Dónde está el Buddy?</h2>
+              <div class="scan-card" role="status">
+                <div class="scan-top">
+                  <span class="scan-face" aria-hidden="true"><i></i><i></i></span>
+                  <div class="scan-text">
+                    <b>No encontré ningún Buddy</b>
+                    <small>Puede que el router tenga la red aislada.</small>
+                  </div>
+                </div>
+                <button class="btn ghost" type="button">Buscar de nuevo</button>
+              </div>
+              <button class="manual-toggle" type="button" aria-expanded="true" data-manual-toggle>
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg>
+                Ingresar la dirección a mano
+              </button>
+              <div class="manual-form">
+                <p class="wizard-help">La IPv4 está en la pantalla del equipo, en la sección de red.</p>
+                <div class="field-row">
+                  <label class="field"><span>Dirección IPv4</span><input value="192.168.4.1" inputmode="decimal" autocomplete="off"></label>
+                  <label class="field"><span>Puerto</span><input value="80" inputmode="numeric" autocomplete="off"></label>
+                </div>
+                <p class="wizard-err" role="alert">No encontré el equipo en 192.168.4.1:80.</p>
+                <button class="btn" type="submit">Conectar</button>
+                <p class="wizard-note">El puerto de fábrica es <b>80</b>. La dirección se guarda en este equipo y se puede cambiar después.</p>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+document.querySelectorAll('[data-manual-toggle]').forEach(function (toggle) {
+  toggle.addEventListener('click', function () {
+    var open = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!open));
+    var form = toggle.parentElement.querySelector('.manual-form');
+    if (form) form.hidden = open;
+  });
+});
+document.querySelectorAll('.device-list').forEach(function (list) {
+  list.addEventListener('click', function (event) {
+    var row = event.target.closest('.device');
+    if (!row) return;
+    list.querySelectorAll('.device').forEach(function (other) {
+      other.setAttribute('aria-pressed', String(other === row));
+    });
+  });
+});
+</script>
+</body>
+</html>

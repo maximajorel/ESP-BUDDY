@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "dadfg7f6",
+      "file": "01-wizard-que-busca.html",
+      "selector": "body > main > div > div:nth-of-type(3) > div > section > div > form > div:nth-of-type(2) > div > label:nth-of-type(2) > input",
+      "excerpt": "",
+      "comment": "Esto esta overflow sobre el contenedor",
+      "createdAt": "2027-01-01T00:51:08.078Z",
+      "status": "resolved",
+      "sentAt": "2027-01-01T00:51:17.337Z",
+      "resolvedAt": "2027-01-01T00:51:41.274Z",
+      "resolution": "Inputs de la fila manual ahora respetan su columna: min-width 0 en .field/.field input, width 100% y columnas minmax(0,1fr) 108px."
+    },
+    {
+      "id": "l8zzftfb",
+      "file": "01-wizard-que-busca.html",
+      "selector": "body > main > div > div:nth-of-type(3) > div > section > div > form > div:nth-of-type(2) > p:nth-of-type(2)",
+      "excerpt": "No encontré el equipo en 192.168.4.1:80.",
+      "comment": "Accessibility check on body > main > div > div:nth-of-type(3) > div > section > div > form > div:nth-of-type(2) > p:nth-of-type(2): Low contrast.\n\"No encontré el equipo en 192.168.4.1:80.\" is 1.85 : 1 (#b32b00 on #fb4903); WCAG AA needs 4.5 : 1.\nFix it so it meets WCAG 2.2 AA, keeping the design's tokens.",
+      "createdAt": "2027-01-01T00:51:43.426Z",
+      "status": "resolved",
+      "sentAt": "2027-01-01T00:51:59.909Z",
+      "resolvedAt": "2027-01-01T00:52:19.562Z",
+      "resolution": ".wizard-err pasa de --bad-ink a --ink (negro) sobre el ember: 6.06:1, AA (regla del sistema: tinta negra sobre stickers)."
+    }
+  ]
+}

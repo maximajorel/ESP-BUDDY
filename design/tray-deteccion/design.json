@@ -1,0 +1,10 @@
+{
+  "title": "Detección del Buddy en la red",
+  "feature": "odd/tasks/deteccion-buddy.md",
+  "brief": "Pantalla del popover de Windows para detectar el ESP32 solo en la red local (mDNS) en lugar de tipear la IPv4, con el ingreso manual de dirección y puerto como fallback. Tres direcciones que siguen el sistema del programa (papel y tinta, bordes de 1px, stickers planos, sin gradientes ni sombras), cada una mostrando los estados buscando, encontrados y nada encontrado.",
+  "artboards": [
+    { "file": "01-wizard-que-busca.html", "title": "El wizard que ya está, ahora busca", "tradeoff": "Evoluciona la tarjeta actual con mínima superficie nueva y el fallback plegado a un clic; la búsqueda comparte el espacio con el formulario y el estado se lee en una tarjeta --sky.", "width": 1280, "height": 800 },
+    { "file": "02-lista-de-equipos.html", "title": "Lista de equipos primero", "tradeoff": "La detección es toda la pantalla y la lista escala bien a varios equipos; el ingreso manual exige cambiar de pantalla y el estado vacío es más protagónico.", "width": 1280, "height": 800 },
+    { "file": "03-la-cara-busca.html", "title": "La cara busca", "tradeoff": "Usa los ojos de Sofía como indicador de estado y refuerza la identidad del producto; ocupa más alto, agrega animación y las filas quedan más apretadas.", "width": 1280, "height": 800 }
+  ]
+}

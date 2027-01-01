@@ -9,14 +9,15 @@
 
 mod api;
 mod autostart;
-mod hermes;
 mod commands;
+mod discovery;
+mod hermes;
 mod single_instance;
 #[cfg(test)]
 mod installer_art;
 mod store;
-use std::sync::atomic::{AtomicBool, Ordering};
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -29,6 +30,7 @@ use tauri::{
 };
 
 const POPOVER: &str = "popover";
+
 /// La ventana de conversación con Sofía. Es una ventana más, no un modo del
 /// popover: el popover es un panel chico anclado al icono y esto es una
 /// conversación que el dueño deja abierta mientras trabaja.
@@ -38,7 +40,6 @@ const CHAT: &str = "chat";
 /// después se respeta el lugar donde el dueño la dejó, porque `Focused(false)`
 /// la esconde y volver a centrarla en cada apertura sería deshacerle el cambio.
 static CHAT_SHOWN: AtomicBool = AtomicBool::new(false);
-
 
 // El ítem del menú de la bandeja, guardado para poder moverle el tilde: un
 // `TrayIcon` no expone su menú, así que la referencia al ítem viaja como estado.
@@ -182,6 +183,7 @@ fn toggle_popover(app: &AppHandle) {
         show_popover(app, None);
     }
 }
+
 fn chat(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(CHAT)
 }
@@ -199,10 +201,9 @@ fn show_chat(app: &AppHandle) {
     let _ = win.set_focus();
 }
 
-
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let chat_item = MenuItem::with_id(app, "chat", "Hablar con Sofía", true, None::<&str>)?;
     let open = MenuItem::with_id(app, "open", "Abrir Buddy", true, None::<&str>)?;
+    let chat_item = MenuItem::with_id(app, "chat", "Hablar con Sofía", true, None::<&str>)?;
     let setup = MenuItem::with_id(app, "setup", "Cambiar dirección del equipo", true, None::<&str>)?;
     // El tilde sale del registro, no de una preferencia propia: si el dueño lo
     // apagó con `msconfig`, el menú tiene que decir la verdad.
@@ -228,8 +229,8 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         // es lo que hace cualquier icono de bandeja en Windows.
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "chat" => show_chat(app),
             "open" => show_popover(app, None),
+            "chat" => show_chat(app),
             // El asistente vive en el popover. El menú no puede abrir un diálogo
             // nativo propio sin duplicar el formulario, así que muestra el
             // popover y le avisa qué hacer.
@@ -333,6 +334,7 @@ fn main() {
             commands::connection_load,
             commands::connection_save,
             commands::connection_forget,
+            commands::discover_buddies,
             commands::device_status,
             commands::device_screen,
             commands::device_focus,
@@ -349,6 +351,7 @@ fn main() {
             commands::popover_state,
             commands::popover_expand,
             commands::popover_pin,
+            commands::open_panel,
             commands::chat_state,
             commands::chat_connect,
             commands::chat_probe,
@@ -356,7 +359,6 @@ fn main() {
             commands::chat_stop,
             commands::chat_approve,
             commands::chat_pin,
-            commands::open_panel,
         ])
         // Cerrar la ventana no cierra el programa: la esconde. Con `prevent_close`
         // el evento no llega al runtime y no hay forma de que el cierre destruya
@@ -372,10 +374,10 @@ fn main() {
             // que esté fijado **y** salvo que haya una aprobación esperando: una
             // burbuja que pide permiso no puede desaparecer por un clic en otra
             // ventana.
+            WindowEvent::Focused(false) => {
                 if !window.is_visible().unwrap_or(false) {
                     return;
                 }
-            WindowEvent::Focused(false) => {
                 let app = window.app_handle();
                 match window.label() {
                     POPOVER => {

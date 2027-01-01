@@ -5,13 +5,13 @@
 //! `Sync` con el guard vivo), y aunque compilara sería un deadlock esperando el
 //! turno.
 
-use crate::hermes::{self, Chat, ChatError, Kind, Target, UiEvent};
 use crate::api::{Api, ApiError, CalendarEventInput, CalendarEvents, CalendarMonth, Status};
+use crate::hermes::{self, Chat, ChatError, Kind, Target, UiEvent};
 use crate::store::{self, Connection, Store};
 use serde::Serialize;
 use serde_json::Value;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{
@@ -73,6 +73,7 @@ impl PopoverSize {
 
 pub struct AppState {
     dir: PathBuf,
+    store: Mutex<Store>,
     /// El turno en curso, si hay alguno. Vive en su propio candado y no dentro
     /// del store: el store es lo que se guarda en disco y esto es lo que dura un
     /// turno.
@@ -90,7 +91,6 @@ struct ChatRuntime {
     generation: u64,
     /// Hay un `approval.request` esperando una decisión del dueño.
     pending_approval: bool,
-    store: Mutex<Store>,
 }
 
 impl AppState {
@@ -98,8 +98,8 @@ impl AppState {
         let store = store::load(&dir);
         Self {
             dir,
-            chat: Mutex::new(ChatRuntime::default()),
             store: Mutex::new(store),
+            chat: Mutex::new(ChatRuntime::default()),
         }
     }
 
@@ -113,6 +113,7 @@ impl AppState {
     pub fn pinned(&self) -> bool {
         self.lock().pinned
     }
+
     /// Si el chat está fijado. Misma pregunta, otra preferencia: son dos
     /// ventanas con dos comportamientos.
     pub fn chat_pinned(&self) -> bool {
@@ -173,7 +174,6 @@ impl AppState {
     fn hermes_target(&self) -> Option<Target> {
         self.lock().hermes.clone()
     }
-
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Store> {
         // Un poison no puede perder la conexión del dueño: se toma el valor y
@@ -236,6 +236,31 @@ fn adopt_connection(store: &mut Store, connection: Connection) {
         store.session = None;
     }
     store.connection = Some(connection);
+}
+
+/// Busca equipos Buddy alcanzables por IPv4 (S6): mDNS en cada interfaz local,
+/// sondeo unicast de las subredes privadas de la tabla de rutas y, primero, el
+/// último equipo guardado con su puerto. Corre en un hilo de bloqueo hasta
+/// agotar `timeout_ms`: la UI muestra la tarjeta de "Buscando en tu red"
+/// mientras tanto y descarta la respuesta si el dueño cancela la búsqueda.
+#[tauri::command]
+pub async fn discover_buddies(
+    state: State<'_, AppState>,
+    timeout_ms: Option<u64>,
+) -> Result<Vec<crate::discovery::DiscoveredBuddy>, ApiError> {
+    let ms = timeout_ms
+        .unwrap_or(crate::discovery::DEFAULT_TIMEOUT_MS)
+        .clamp(400, 6000);
+    let saved = state
+        .lock()
+        .connection
+        .as_ref()
+        .map(|connection| (connection.host.clone(), connection.port));
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::discovery::discover_with_saved(std::time::Duration::from_millis(ms), saved)
+    })
+    .await
+    .map_err(|e| ApiError::transport(format!("La búsqueda no terminó: {e}")))
 }
 
 #[tauri::command]
@@ -462,6 +487,7 @@ fn open_url(url: &str) -> Result<(), String> {
         .map(|_| ())
         .map_err(|err| format!("No pude abrir el panel en el navegador: {err}"))
 }
+
 // ── Chat de Sofía (Hermes) ───────────────────────────────────────────────────
 
 /// Lo que la ventana del chat pinta al abrirse. `profiles` es la lista de
@@ -853,7 +879,6 @@ pub async fn chat_pin(
     Ok(ChatPinned { pinned })
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -901,9 +926,9 @@ mod tests {
             connection: Some(uno.clone()),
             session: Some("sid-vivo".to_string()),
             expanded: false,
+            pinned: false,
             chat_pinned: false,
             hermes: None,
-            pinned: false,
         };
 
         // Reconectar al mismo equipo no expulsa la sesión.
@@ -920,6 +945,7 @@ mod tests {
         );
         assert_eq!(store.session, None);
         assert_eq!(store.connection.unwrap().host, "192.168.4.2");
+    }
 
     // ── Chat: estado y generaciones ─────────────────────────────────────────
 
@@ -1021,6 +1047,5 @@ mod tests {
         assert!(state.chat_running());
         // Y parar o aprobar no puede mandar un pedido por un run sin id.
         assert_eq!(state.chat_run(), None);
-    }
     }
 }

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "01-wizard-que-busca.html",
+  "handoffs": {
+    "01-wizard-que-busca.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2027-01-01T00:54:21.887Z",
+      "startedAt": "2027-01-01T00:54:28.851Z",
+      "implementedAt": "2027-01-01T01:09:42.761Z",
+      "note": "Wizard con búsqueda mDNS implementado: firmware anuncia _espbuddy._tcp (compilado y flasheado), Rust con discover_buddies (92 tests), UI con estados buscando/encontrados/ninguno y fallback manual (preview detect search|found|none verificado)."
+    }
+  }
+}
