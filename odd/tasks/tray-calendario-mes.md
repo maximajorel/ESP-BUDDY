@@ -295,3 +295,19 @@ cuando un pedido reintenta.
 Estado de la rama `feat/calendario-mes`: 12 commits, `make test` 45, `make build`
 exit 0, `cargo test` 51, instalador `Buddy_0.2.0_x64-setup.exe` construido, y la
 placa en COM5 corriendo este firmware.
+
+L19 (el instalador se había perdido, y lo instalado era viejo): consulta del dueño
+sobre el estado. La app instalada en `%LOCALAPPDATA%\Buddy\tray-buddy.exe` tenía
+`FileVersion`/`ProductVersion` **0.1.0** en su recurso PE y un binario del 23-nov
+15:51 —el commit `397f7d8`, dos horas antes del primer commit del mes—, y el
+registro sólo recordaba haber ejecutado `Buddy_0.1.0_x64-setup.exe`. El 0.2.0 de
+L18 nunca se instaló y su `.exe` desapareció con `src-tauri/target/` (ignorado por
+git), así que lo que el dueño veía era el popover sin grilla.
+
+Reconstruido desde `dev` con `npm run build` por interop de Windows:
+`Finished release profile in 3m 47s` → `Buddy_0.2.0_x64-setup.exe` (1.418.875 B)
+y `tray-buddy.exe` con `FileVersion`/`ProductVersion` **0.2.0**. El bundle no tiene
+paso de frontend aparte (`frontendDist: "../ui"`), así que empaqueta la grilla de
+mes tal como está en el repo. Falta lo único que no se puede hacer desde acá:
+ejecutar el instalador y ver el popover con el mes (y, para escribir en Google,
+la reconexión de la cuenta que ya pedía L18).
