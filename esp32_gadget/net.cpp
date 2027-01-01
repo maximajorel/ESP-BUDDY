@@ -1,6 +1,7 @@
 #include "net.h"
 
 #include <ArduinoJson.h>
+#include <ESPmDNS.h>
 #include <WebServer.h>
 #include <WiFi.h>
 #include <esp_heap_caps.h>
@@ -18,6 +19,7 @@
 #include "rotation.h"
 #include "buddy_face.h"
 #include "buddy_focus_state.h"
+#include "buddy_mdns.h"
 #include "calendar.h"
 #include "calendar_events.h"
 #include "calendar_month.h"
@@ -1919,6 +1921,40 @@ void netRestart() {
   ESP.restart();
 }
 
+// mDNS announcement of the HTTP service for the tray app's discovery. Started
+// once the station has an IP and dropped with the link, so a disconnected board
+// never advertises a stale address. A failed `MDNS.begin` is retried next loop.
+static bool s_mdnsStarted = false;
+
+static void netMdnsUpdate(bool staConnected) {
+  if (!staConnected) {
+    if (s_mdnsStarted) {
+      MDNS.end();
+      s_mdnsStarted = false;
+    }
+    return;
+  }
+  if (s_mdnsStarted) return;
+  uint8_t mac[6] = {0};
+  WiFi.macAddress(mac);
+  char host[24];
+  buddyMdnsHost(mac, host, sizeof(host));
+  if (!MDNS.begin(host)) return;
+  char name[40];
+  buddyMdnsNameTxt(settingsGet().apSsid, name, sizeof(name));
+  char macTxt[12];
+  buddyMdnsMacTxt(mac, macTxt, sizeof(macTxt));
+  // Tipos explícitos `const char *`: con el core 3.3.12 las sobrecargas
+  // (char*, char*, char*, char*) y (String, String, String, String) hacen
+  // ambigua una llamada con literales y un buffer `char[]`.
+  const char *svc = BUDDY_MDNS_SERVICE;
+  const char *proto = BUDDY_MDNS_PROTO;
+  MDNS.addService(svc, proto, BUDDY_MDNS_PORT);
+  MDNS.addServiceTxt(svc, proto, (const char *)"name", (const char *)name);
+  MDNS.addServiceTxt(svc, proto, (const char *)"mac", (const char *)macTxt);
+  s_mdnsStarted = true;
+}
+
 void netLoop() {
   s_server.handleClient();
 
@@ -1939,6 +1975,8 @@ void netLoop() {
   }
   s_staWasConnected = staConnected;
   applyApPolicy(staConnected, justConnected, millis());
+  // The tray app discovers the board over mDNS instead of asking for the IPv4.
+  netMdnsUpdate(staConnected);
 
   // Keep the station link alive without ever blocking the loop. A previous
   // version called WiFi.disconnect() before each retry, which aborts the
