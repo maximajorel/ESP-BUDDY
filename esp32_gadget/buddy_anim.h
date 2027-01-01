@@ -761,6 +761,50 @@ static inline void buddyUpcomingPose(int32_t msToStart, uint8_t intensity,
   p->bob = sinf((float)nowMs * 0.0022f) * (0.6f + (float)level * 0.01f);
 }
 
+// Smooth 0..1 ramp and its bump envelope: the chosen sleep and thinking
+// animations are pure functions of the clock, so they share these two.
+static inline float buddySmooth01(float a, float b, float t) {
+  float k = (t - a) / (b - a);
+  if (k < 0.0f) k = 0.0f;
+  if (k > 1.0f) k = 1.0f;
+  return k * k * (3.0f - 2.0f * k);
+}
+
+static inline float buddyBump01(float t, float a, float b, float c, float d) {
+  return buddySmooth01(a, b, t) * (1.0f - buddySmooth01(c, d, t));
+}
+
+// S4 "se acomoda": while asleep, one 8 s settle window every 120 s of sleep,
+// starting at the second minute (i >= 1). `sinceMs` receives the time inside
+// the window. The first window lands on the 120-180 s nodding band and every
+// later one on deep sleep.
+static inline bool buddySleepSettleAt(uint32_t ageMs, uint32_t *sinceMs) {
+  uint32_t epoch = ageMs / 120000u;
+  if (epoch == 0u) return false;
+  uint32_t t = ageMs % 120000u;
+  if (t >= 8000u) return false;
+  if (sinceMs) *sinceMs = t;
+  return true;
+}
+
+// Applies S4 on top of the band pose: offsets add, the lid takes the max, the
+// glow follows the settle and the peek opens a crack (also through the shut
+// bar of deep sleep, which the caller clears).
+static inline void buddySleepSettlePose(uint32_t sinceMs, BuddyPose *p) {
+  float t = (float)sinceMs;
+  const float move = buddyBump01(t, 900.0f, 1800.0f, 2900.0f, 3900.0f);
+  const float peek = buddyBump01(t, 4300.0f, 4520.0f, 4720.0f, 5100.0f);
+  const float open = 0.04f + 0.18f * peek;
+  const float lid = 0.02f + 0.12f * peek;
+  p->gazeX += 4.0f * move;
+  p->gazeY += -2.5f * move;
+  p->tilt += 5.0f * move;
+  p->bob += 0.8f * move;
+  if (lid > p->lid) p->lid = lid;
+  if (open > p->open) p->open = open;
+  p->glow = 0.8f + 0.05f * peek;
+}
+
 static inline BuddyPose buddyPose(BuddyState state, uint32_t ageMs,
                                   uint32_t nowMs, uint32_t seed) {
   BuddyPose p;
@@ -945,7 +989,7 @@ static inline BuddyPose buddyPose(BuddyState state, uint32_t ageMs,
     }
     case BUDDY_THINKING: {
       BuddyGesture g = buddyGestureAt(ageMs, seed);
-      uint32_t count = ageMs > 20000u ? 6u : 5u;
+      uint32_t count = ageMs > 20000u ? 8u : 7u;
       uint32_t which = g.slot % count;
       uint32_t inSlot = ageMs - g.startMs;
       switch (which) {
@@ -984,33 +1028,83 @@ static inline BuddyPose buddyPose(BuddyState state, uint32_t ageMs,
           p.lid = 0.1f;
           p.gazeY = 2.0f;
           break;
+        case 6: {  // P1 "barrido de lectura": left, centre, right, centre
+          static const float stops[4] = {-14.0f, 0.0f, 14.0f, 0.0f};
+          uint32_t idx = (inSlot / 1300u) % 4u;
+          uint32_t prev = (idx + 3u) % 4u;
+          float k = buddySmooth01(0.0f, 180.0f, (float)(inSlot % 1300u));
+          p.gazeX = stops[prev] + (stops[idx] - stops[prev]) * k;
+          p.lid = 0.14f;
+          p.bottom = 0.06f;
+          break;
+        }
+        case 7: {  // P3 "duda": tilted head, one squint, a single blink
+          float t = (float)inSlot;
+          float hold = buddySmooth01(0.0f, 800.0f, t) *
+                       (1.0f - buddySmooth01(4200.0f, 5200.0f, t));
+          p.tilt = 8.0f * hold;
+          p.gazeX = 8.0f * hold;
+          p.gazeY = -6.0f * hold;
+          p.lidL = 0.30f * hold;
+          p.blink = inSlot >= 2600u && inSlot < 2740u;
+          break;
+        }
       }
       break;
     }
-    case BUDDY_ASLEEP:
+    case BUDDY_ASLEEP: {
       // `ageMs` is the time since the last IMU stimulus, so the bands are the
       // sleep thresholds in `buddy_sleep.h` and not arbitrary ones: light sleep
-      // at 60 s, no more lids at 120 s, eyes shut at 180 s.
-      if (ageMs < 60000) {
-        // Just nodded off: still looks present, normal blink.
-      } else if (ageMs < 120000) {
-        // Light sleep: gaze drifts to the sides and comes back, with a sigh.
-        p.gazeX = sinf((float)ageMs * 0.0009f) * 14.0f;
-        p.lid = 0.08f;
-      } else if (ageMs < 180000) {
-        // Starts to nod: the lids drop and bounce.
+      // at 60 s, no more lids at 120 s, eyes shut at 180 s. The owner chose the
+      // sleep faces after design review: S6 on the light band, S1 on deep sleep
+      // and S4 as an occasional settle every 120 s of sleep.
+      uint32_t settleT = 0;
+      if (ageMs < 60000u) {
+        // Just nodded off: still looks present, normal blink, quiet breath.
+        p.bob = buddyBreath(nowMs) * 1.2f;
+      } else if (ageMs < 120000u) {
+        // S6 "despertar sonoliento": half-open lids, unfocused look up, then
+        // sinking back. 8 s loop inside the band.
+        uint32_t t = (ageMs - 60000u) % 8000u;
+        float wake = buddyBump01((float)t, 1600.0f, 2600.0f, 4200.0f, 5600.0f);
+        p.open = 0.02f + 0.42f * wake;
+        p.lid = 0.04f + 0.34f * wake;
+        p.gazeY = -4.0f * wake;
+        p.bob = -0.7f * wake;
+        p.rx = (int)(48.0f - 4.0f * wake + 0.5f);
+        p.glow = 0.78f + 0.12f * wake;
+      } else if (ageMs < 180000u) {
+        // Starts to nod: the lids drop and bounce over the quiet breath.
         p.lid = 0.35f;
         p.gazeY = sinf((float)ageMs * 0.002f) * 3.0f;
+        p.bob = buddyBreath(nowMs) * 1.2f;
       } else {
-        // Deep sleep: the eyes shut and the face stops. No breath, no drift,
-        // no blink. The owner asked for exactly that ("que ahi no pase nada");
-        // motion is what wakes it, and now the bridge cannot argue.
+        // S1 "sueno profundo": the eyes stay shut (the 4 px bar) but the face
+        // breathes: one slow 4.5 s swing and one long inhale per 9 s loop, with
+        // the glow following the air. No blink.
+        uint32_t t = (ageMs - 180000u) % 9000u;
+        float br = sinf((float)t * (6.2831853f / 4500.0f));
+        float inh = buddyBump01((float)t, 2800.0f, 4200.0f, 5600.0f, 7000.0f);
         p.closed = true;
-        p.bob = 0.0f;
+        p.open = 0.0f;
+        p.lid = 0.02f;
+        p.bob = 2.2f * br;
+        p.glow = 0.62f + 0.14f * (0.5f + 0.5f * br) + 0.10f * inh;
+        p.rx = (int)(48.0f + 4.0f * inh + 0.5f);
+        p.ry = (int)(48.0f + 2.0f * inh + 0.5f);
         genericBlink = false;
-        return p;
+      }
+      // S4 "se acomoda": every 120 s of sleep, an 8 s settle window. Its peek
+      // can crack the shut bar of deep sleep open for a moment.
+      if (buddySleepSettleAt(ageMs, &settleT)) {
+        if (p.closed) {
+          p.closed = false;
+          p.open = 0.0f;
+        }
+        buddySleepSettlePose(settleT, &p);
       }
       break;
+    }
     case BUDDY_UPCOMING:
       // The clock is talking, not Sofía: the escalation lives in
       // `buddyUpcomingPose`, called by the face after this base pose. No idle
@@ -1042,12 +1136,6 @@ static inline BuddyPose buddyPose(BuddyState state, uint32_t ageMs,
     if (!buddyIdleEventAt(nowMs, seed).active) {
       buddyQuietGestures(ageMs, seed, &p);
     }
-  }
-
-  if (state == BUDDY_ASLEEP) {
-    // The breath never stops, not even asleep: it is the only motion left.
-    float breath = buddyBreath(nowMs);
-    p.bob = p.closed ? breath * 2.0f : breath * 1.2f;
   }
 
   if (genericBlink && !p.blink && !p.happy && !p.closed && !p.dim) {

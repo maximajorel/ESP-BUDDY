@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sueño y ensoñación · Sofía emociones</title>
+<style>
+  :root {
+    --bg: #0e1015; --card: #161a22; --inset: #1b212b; --line: #262d3a;
+    --tx: #e8ecf4; --dim: #94a0b4; --accent: #00b4ff; --accent-soft: #0b2b38;
+    --eye: #00b4ff; --hot: #ff3c1e; --gold: #ffd700;
+    --radius: 16px; --tap: 40px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--tx);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding: 24px 18px 40px;
+  }
+  main { max-width: 1180px; margin: 0 auto; }
+  header.top {
+    display: flex; gap: 16px; align-items: flex-start; justify-content: space-between;
+    flex-wrap: wrap; margin-bottom: 18px;
+  }
+  .kicker {
+    margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  h1 { margin: 0; font-size: 26px; line-height: 1.15; letter-spacing: -0.02em; }
+  .sub { margin: 8px 0 0; color: var(--dim); font-size: 14px; max-width: 68ch; }
+  .tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  button {
+    font: inherit; font-weight: 650; font-size: 13px; color: var(--tx);
+    background: var(--inset); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 14px; min-height: var(--tap); cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .count { font-size: 12px; color: var(--dim); min-width: 110px; text-align: right; }
+  .grid {
+    display: grid; gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 348px), 1fr));
+  }
+  .cell {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .cell.picked, .cell.chosen { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .tag.chosen { color: #1a1400; background: var(--gold); border-radius: 6px; padding: 3px 7px; font-weight: 650; }
+  .rule { margin: 0; border-left: 2px solid var(--gold); padding-left: 12px; color: var(--tx); font-size: 13px; }
+  .cell.ref { border-style: dashed; }
+  .glass {
+    background: #000; border: 1px solid var(--line); border-radius: 10px;
+    overflow: hidden; display: flex; justify-content: center;
+  }
+  canvas { display: block; width: 320px; max-width: 100%; height: auto; aspect-ratio: 320 / 172; }
+  .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .code {
+    font: 650 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 5px 7px; border-radius: 6px; background: var(--accent-soft);
+    color: var(--accent); border: 1px solid #12303c;
+  }
+  .ref .code { background: #22242a; color: var(--dim); border-color: var(--line); }
+  h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+  .tag { margin-left: auto; font-size: 11px; color: var(--dim); }
+  .pick { margin-left: auto; min-height: 34px; padding: 5px 11px; font-size: 12px; border-radius: 8px; }
+  .pick[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1a1400; }
+  .desc { margin: 0; font-size: 13px; line-height: 1.45; color: var(--tx); opacity: 0.9; }
+  .meta { margin: 0; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--dim); }
+  footer { margin-top: 24px; display: flex; flex-direction: column; gap: 8px; }
+  .hint { margin: 0; font-size: 13px; color: var(--tx); }
+  .hint b { color: var(--accent); }
+  .tradeoff {
+    margin: 0; border-left: 2px solid var(--accent); padding-left: 12px;
+    color: var(--dim); font-size: 13px;
+  }
+  .legend {
+    display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--dim);
+  }
+  .key i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 4px; vertical-align: -1px; }
+  @media (prefers-reduced-motion: reduce) { .cell { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <p class="kicker">Sofía · emociones nuevas · familia 1 de 5</p>
+      <h1>Sueño y ensoñación</h1>
+      <p class="sub">Seis formas de estar dormida (más la de hoy como referencia). Todas parten de ojos cerrados — la barra de 4 px que ya usa el parpadeo — y conviven con las Z que se dibujan acostada. Ninguna toca el despertar ni las reacciones de wake.</p>
+    </div>
+    <div class="tools">
+      <button id="play" type="button">Pausar</button>
+      <button id="copy" type="button">Copiar elegidas</button>
+      <span id="count" class="count" aria-live="polite">ninguna elegida</span>
+    </div>
+  </header>
+
+  <section class="grid" id="grid" aria-label="Propuestas animadas de Sueño y ensoñación"></section>
+
+  <footer>
+    <p class="hint"><b>Cómo comentar:</b> usá el código de cada celda — por ejemplo «S2 y S5 sí, S4 no». «Elegir» marca tu lista en este navegador y <b>Copiar elegidas</b> te arma el texto para pegar.</p>
+    <p class="tradeoff"><b>Tradeoff:</b> Seis variantes de sueño comparten el mismo lenguaje (barra + respiración): a simple vista S1 y S2 se parecen, y el movimiento continuo de S3 puede leerse como placa colgada si la mesa está quieta. S5 y el dominó de la familia 2 piden un canal por ojo (openL/openR) que hoy no existe: el parpadeo es parejo.</p>
+    <p class="rule"><b>Elegidas:</b> <b>S1 Sueño profundo</b>, <b>S4 Se acomoda</b> y <b>S6 Despertar soñoliento</b>. Se implementan sobre el sueño actual: S1 en la etapa profunda, S6 en la etapa liviana (60–120 s) y S4 como gesto ocasional mientras duerme.</p>
+    <p class="legend">
+      <span class="key"><i style="background: var(--eye)"></i> ojo del dueño #00b4ff</span>
+      <span class="key"><i style="background: var(--hot)"></i> calor #ff3c1e</span>
+      <span class="key">Vidrio 320×172 a escala 1:1 · glow aproximado (en la placa se ditheriza)</span>
+      <span class="key">Celda punteada = comportamiento actual, referencia</span>
+    </p>
+  </footer>
+</main>
+<script>
+var VARIANTS = [
+  { code:"HOY", ref:true, name:"Dormida (actual)", desc:"Ojos cerrados en barra y respiración lenta. Es la referencia de lo que hay hoy en el firmware.", meta:"Referencia · sin cambios", duration:6000, still:1500, anim:function refSleep(t, D, H) { var o = {}; o.open = 0; o.bob = 1.4 * H.osc(t, 3000); o.glow = 0.78 + 0.05 * H.osc(t, 3000); o.lid = 0.02; return o; } },
+  { code:"S1", ref:false, chosen:true, name:"Sueño profundo", desc:"Respiración más honda y lenta, con una inhalación larga por vuelta; el brillo baja y sube con el aire.", meta:"Loop 9 s · canales: open 0, bob, rx, glow", duration:9000, still:4200, anim:function S1(t, D, H) { var o = {}; var br = H.osc(t, 4500); var inh = H.bump(t, 2800, 4200, 5600, 7000); o.open = 0; o.bob = 2.2 * br; o.glow = 0.62 + 0.14 * (0.5 + 0.5 * br) + 0.1 * inh; o.rx = 48 + 4 * inh; o.ry = 48 + 2 * inh; o.lid = 0.02; return o; } },
+  { code:"S2", ref:false, name:"Soñando (REM)", desc:"Los ojos cerrados parpadean por debajo del párpado: dos sacudidas cortas y un vaivén lento mientras sueña.", meta:"Loop 7 s · canales: open, gazeX, eyeL/R, rotL/R", duration:7000, still:1300, anim:function S2(t, D, H) { var o = {}; var tw1 = H.bump(t, 1200, 1250, 1320, 1500); var tw2 = H.bump(t, 3900, 3940, 4020, 4180); o.open = 0.06 + 0.08 * tw1 + 0.06 * tw2; o.gazeX = 2.6 * H.osc(t, 7000); o.eyeL = 4 * tw1 + 2 * tw2; o.eyeR = -3 * tw2; o.rotL = 3 * tw1; o.rotR = -3 * tw2; o.bob = 1.2 * H.osc(t, 3500); o.glow = 0.8; return o; } },
+  { code:"S3", ref:false, name:"Sueña que corre", desc:"Ráfaga de pataleo: las barras cerradas galopan alternadas durante 1,5 s y descansa el resto de la vuelta.", meta:"Loop 6 s · canales: gazeX, eyeL/R, rotL/R, bob", duration:6000, still:1500, anim:function S3(t, D, H) { var o = {}; var burst = H.bump(t, 900, 1100, 2600, 2900); var g = Math.sin(2 * Math.PI * t / 340); o.open = 0.05 + 0.04 * burst; o.gazeX = 4.5 * g * burst; o.eyeL = -3.5 * g * burst; o.eyeR = 3.5 * g * burst; o.rotL = 3 * g * burst; o.rotR = -3 * g * burst; o.bob = 1.4 * Math.abs(g) * burst; o.glow = 0.78 + 0.1 * burst; return o; } },
+  { code:"S4", ref:false, chosen:true, name:"Se acomoda", desc:"Se corre y se ladea buscando postura, abre apenas una rendija para ver dónde está y vuelve a cerrar.", meta:"Loop 8 s · canales: gazeX/Y, tilt, open, lid", duration:8000, still:2300, anim:function S4(t, D, H) { var o = {}; var move = H.bump(t, 900, 1800, 2900, 3900); var peek = H.bump(t, 4300, 4520, 4720, 5100); o.open = 0.04 + 0.18 * peek; o.gazeX = 4 * move; o.gazeY = -2.5 * move; o.tilt = 5 * move; o.bob = 0.8 * move; o.lid = 0.02 + 0.12 * peek; o.glow = 0.8 + 0.05 * peek; return o; } },
+  { code:"S5", ref:false, name:"Sueño liviano (un ojo)", desc:"Un ojo cerrado en barra y el otro entreabierto, lacio, recorriendo despacio con un parpadeo pesado.", meta:"Loop 6,5 s · canal nuevo: openL/openR · hoy el parpadeo es parejo", duration:6500, still:3700, anim:function S5(t, D, H) { var o = {}; var scan = H.osc(t, 6500); var bl = H.bump(t, 3200, 3290, 3330, 3520); o.rx = 40; o.ry = 40; o.open = 1; o.openL = 0; o.openR = 1 - 0.94 * bl; o.gazeX = 4.5 * scan; o.gazeY = 1.5 * H.osc(t, 6500, 0.25); o.lid = 0.04; o.lidR = 0.34 + 0.05 * scan; o.glow = 0.85; return o; } },
+  { code:"S6", ref:false, chosen:true, name:"Despertar soñoliento", desc:"Entre sueños entreabre los párpados a media asta, mira hacia arriba sin foco y se vuelve a hundir.", meta:"Loop 8 s · se parece a la etapa 60–120 s de hoy (lid 0.08) · canales: open, lid, gazeY, rx, glow", duration:8000, still:3200, anim:function S6(t, D, H) { var o = {}; var wake = H.bump(t, 1600, 2600, 4200, 5600); o.open = 0.02 + 0.42 * wake; o.lid = 0.04 + 0.34 * wake; o.gazeY = -4 * wake; o.bob = -0.7 * wake; o.rx = 48 - 4 * wake; o.glow = 0.78 + 0.12 * wake; return o; } }
+];
+
+(function () {
+  "use strict";
+  var EYE = "#00b4ff", HOT = "#ff3c1e";
+  var DEF = { gazeX: 0, gazeY: 0, eyeL: 0, eyeR: 0, rx: 48, ry: 48, lid: 0, lidL: 0, lidR: 0, bottom: 0, rot: 0, rotL: 0, rotR: 0, hot: 0, bob: 0, grow: 1, tremble: 0, open: 1, openL: 1, openR: 1, glow: 1, turn: 0, tilt: 0 };
+  var TAU = Math.PI * 2;
+  var H = {
+    PI: Math.PI, TAU: TAU,
+    sin: Math.sin, cos: Math.cos,
+    clamp: function (x, a, b) { return Math.max(a, Math.min(b, x)); },
+    sm: function (a, b, x) { var k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); },
+    bump: function (t, a, b, c, d) { return H.sm(a, b, t) * (1 - H.sm(c, d, t)); },
+    osc: function (t, period, phase) { return Math.sin(TAU * (t / period + (phase || 0))); },
+    ease: function (k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
+  };
+
+  function rr(ctx, x, y, w, h, r) {
+    var m = Math.min(w, h) / 2;
+    if (r > m) r = m;
+    if (r < 0) r = 0;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function withAlpha(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + Math.min(1, Math.max(0, a)) + ")";
+  }
+
+  function mix(hex, hot) {
+    if (!hot) return hex;
+    var a = parseInt(hex.slice(1), 16), b = parseInt(HOT.slice(1), 16);
+    var ch = function (s) { return Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * hot); };
+    return "rgb(" + ch(16) + "," + ch(8) + "," + ch(0) + ")";
+  }
+
+  function nz(i) {
+    var x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function draw(ctx, p, tMs) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, 320, 172);
+    var col = mix(EYE, Math.max(0, Math.min(1, p.hot)));
+    var glow = Math.max(0, Math.min(1.35, p.glow));
+    var grow = Math.max(0.2, p.grow);
+    var tilt = p.tilt * Math.PI / 180;
+    var ct = Math.cos(tilt), st = Math.sin(tilt);
+    var baseX = 160 + p.gazeX + p.turn * 8;
+    var baseY = 88 + p.gazeY + p.bob;
+    var tremb = p.tremble || 0;
+    var tick = Math.floor(tMs / 33);
+    var tex = tremb * 2.6 * (nz(tick) * 2 - 1);
+    var tey = tremb * 1.8 * (nz(tick + 91) * 2 - 1);
+    var xs = [baseX - 55 + p.eyeL, baseX + 55 + p.eyeR];
+    var sc = [1 - p.turn * 14, 1 + p.turn * 14];
+    sc = [1 - p.turn * 0.14, 1 + p.turn * 0.14];
+    var i, g;
+    for (i = 0; i < 2; i++) {
+      var ex = xs[i] + tex, ey = baseY + tey;
+      var dx = ex - 160, dy = ey - 88;
+      ex = 160 + dx * ct - dy * st;
+      ey = 88 + dx * st + dy * ct;
+      var s = grow * sc[i];
+      var rx = p.rx * s, ry = p.ry * s;
+      var op = p.open * (i === 0 ? p.openL : p.openR);
+      op = Math.max(0, Math.min(1, op));
+      var ryEff = 4 + (ry - 4) * op;
+      if (ryEff < 4) ryEff = 4;
+      var pads = [[10, 0.10], [7, 0.16], [4, 0.22]];
+      var padScale = 0.7 + 0.3 * glow;
+      for (g = 0; g < pads.length; g++) {
+        var pad = pads[g][0] * padScale;
+        var alpha = Math.min(1, pads[g][1] * glow);
+        if (alpha <= 0.001) continue;
+        ctx.fillStyle = withAlpha(col, alpha);
+        rr(ctx, ex - rx - pad, ey - ryEff - pad, 2 * (rx + pad), 2 * (ryEff + pad), Math.min(rx, ryEff) * 0.38 + pad * 0.6);
+        ctx.fill();
+      }
+      var ang = (p.rot + p.tilt + (i === 0 ? p.rotL : p.rotR)) * Math.PI / 180;
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(ang);
+      ctx.fillStyle = col;
+      ctx.globalAlpha = Math.max(0, Math.min(1, glow));
+      rr(ctx, -rx, -ryEff, 2 * rx, 2 * ryEff, Math.min(rx, ryEff) * 0.38);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      var lidF = Math.max(0, Math.min(1, p.lid + (i === 0 ? p.lidL : p.lidR)));
+      var lidY = -ryEff + 2 * ryEff * lidF;
+      if (lidY > -ryEff) {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(-rx - 18, -ryEff - 18, 2 * rx + 36, lidY + ryEff + 18);
+      }
+      var botF = Math.max(0, Math.min(1, p.bottom));
+      var botY = ryEff - 2 * ryEff * botF;
+      if (botY < ryEff) {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(-rx - 18, botY, 2 * rx + 36, ryEff - botY + 18);
+      }
+      ctx.restore();
+    }
+  }
+
+  function poseFor(v, t) {
+    var p = {};
+    var k;
+    for (k in DEF) p[k] = DEF[k];
+    var r = v.anim(t, v.duration, H) || {};
+    for (k in r) p[k] = r[k];
+    return p;
+  }
+
+  var grid = document.getElementById("grid");
+  var countEl = document.getElementById("count");
+  var copyBtn = document.getElementById("copy");
+  var playBtn = document.getElementById("play");
+  var storeKey = "sofia-emociones-pick-v1";
+  var picked = {};
+  try { picked = JSON.parse(localStorage.getItem(storeKey) || "{}") || {}; } catch (e) { picked = {}; }
+
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var playing = !reduced;
+  var cells = [];
+
+  var io = ("IntersectionObserver" in window) ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      var c = en.target.__cell;
+      if (c) c.visible = en.isIntersecting;
+    });
+  }, { rootMargin: "140px" }) : null;
+
+  VARIANTS.forEach(function (v, idx) {
+    var art = document.createElement("article");
+    art.className = "cell" + (v.ref ? " ref" : "") + (v.chosen ? " chosen" : "");
+    var glass = document.createElement("div");
+    glass.className = "glass";
+    var cv = document.createElement("canvas");
+    cv.width = 320;
+    cv.height = 172;
+    cv.setAttribute("role", "img");
+    cv.setAttribute("aria-label", v.name + ": " + v.desc);
+    glass.appendChild(cv);
+
+    var head = document.createElement("div");
+    head.className = "head";
+    var code = document.createElement("span");
+    code.className = "code";
+    code.textContent = v.code;
+    var h = document.createElement("h2");
+    h.textContent = v.name;
+    head.appendChild(code);
+    head.appendChild(h);
+
+    var cell = {
+      v: v,
+      ctx: cv.getContext("2d"),
+      el: art,
+      visible: true,
+      offset: (idx * 971) % v.duration,
+      still: (v.still != null) ? v.still : Math.round(v.duration * 0.35)
+    };
+    art.__cell = cell;
+
+    if (v.chosen) {
+      var chosenTag = document.createElement("span");
+      chosenTag.className = "tag chosen";
+      chosenTag.textContent = "elegida";
+      head.appendChild(chosenTag);
+    }
+    if (!v.ref) {
+      var pick = document.createElement("button");
+      pick.type = "button";
+      pick.className = "pick";
+      pick.setAttribute("aria-pressed", picked[v.code] ? "true" : "false");
+      pick.textContent = picked[v.code] ? "Elegida ✓" : "Elegir";
+      pick.setAttribute("aria-label", (picked[v.code] ? "Quitar " : "Elegir ") + v.code + " " + v.name);
+      pick.addEventListener("click", function () {
+        if (picked[v.code]) {
+          delete picked[v.code];
+          pick.setAttribute("aria-pressed", "false");
+          pick.textContent = "Elegir";
+          art.classList.remove("picked");
+        } else {
+          picked[v.code] = v.name;
+          pick.setAttribute("aria-pressed", "true");
+          pick.textContent = "Elegida ✓";
+          art.classList.add("picked");
+        }
+        try { localStorage.setItem(storeKey, JSON.stringify(picked)); } catch (e) {}
+        syncCount();
+      });
+      if (picked[v.code]) art.classList.add("picked");
+      head.appendChild(pick);
+    } else {
+      var tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = "ya existe";
+      head.appendChild(tag);
+    }
+
+    var desc = document.createElement("p");
+    desc.className = "desc";
+    desc.textContent = v.desc;
+    var meta = document.createElement("p");
+    meta.className = "meta";
+    meta.textContent = v.meta;
+
+    art.appendChild(glass);
+    art.appendChild(head);
+    art.appendChild(desc);
+    art.appendChild(meta);
+    grid.appendChild(art);
+    cells.push(cell);
+    if (io) io.observe(art);
+  });
+
+  function syncCount() {
+    var n = 0;
+    for (var k in picked) if (Object.prototype.hasOwnProperty.call(picked, k)) n++;
+    countEl.textContent = n === 0 ? "ninguna elegida" : (n === 1 ? "1 elegida" : n + " elegidas");
+  }
+
+  function renderStill() {
+    for (var i = 0; i < cells.length; i++) {
+      draw(cells[i].ctx, poseFor(cells[i].v, cells[i].still), cells[i].still);
+    }
+  }
+
+  var elapsed = 0;
+  var last = performance.now();
+  var lastDraw = 0;
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = now - last;
+    last = now;
+    if (!playing) return;
+    elapsed += dt;
+    if (now - lastDraw < 45) return;
+    lastDraw = now;
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i];
+      if (!c.visible) continue;
+      var t = (elapsed + c.offset) % c.v.duration;
+      draw(c.ctx, poseFor(c.v, t), t);
+    }
+  }
+
+  playBtn.addEventListener("click", function () {
+    playing = !playing;
+    playBtn.textContent = playing ? "Pausar" : "Reanudar";
+    last = performance.now();
+  });
+
+  copyBtn.addEventListener("click", function () {
+    var lines = [];
+    var keys = Object.keys(picked).sort();
+    for (var i = 0; i < keys.length; i++) lines.push(keys[i] + " — " + picked[keys[i]]);
+    var text = lines.length ? lines.join("\n") : "(ninguna elegida todavía)";
+    var done = function () {
+      copyBtn.textContent = "Copiado ✓";
+      setTimeout(function () { copyBtn.textContent = "Copiar elegidas"; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else {
+      fallbackCopy(text);
+      done();
+    }
+  });
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  if (reduced) {
+    playing = false;
+    playBtn.textContent = "Reanudar";
+    renderStill();
+  } else {
+    renderStill();
+  }
+  syncCount();
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>

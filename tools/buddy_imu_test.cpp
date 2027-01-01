@@ -74,31 +74,37 @@ int main() {
   p = buddyImuPose(&sh, 3400);
   check("shaking a dizzy face makes it angry", p.angry);
   check("the angry face drops the top lids", p.lid >= 0.3f);
-  check("the angry face glows hot", p.hot >= 0.5f);
+  check("the angry face glows red", p.hot >= 0.85f);
   check("the inner corners drop", p.rotL > 0.0f && p.rotR < 0.0f);
-  check("anger replaces the dizzy wobble", !p.dizzy);
-  check("anger grows the eyes", p.grow > 1.05f && p.grow <= 1.3f);
-  check("anger turns the eyes fully red", p.hot > 0.95f);
-  check("the angry eyelid is high enough to read as a block, not a slit",
-        p.lid >= 0.4f);
-  check("anger trembles", p.tremble >= 0.8f);
-  check("anger does not drop a tired bottom lid", p.bottom <= 0.01f);
+  check("anger replaces the dizzy wobble", !p.dizzy && p.rot == 0.0f);
+  // E1 "Ceno vencido": the anger lives in the shape, not in an inflated eye.
+  check("anger does not inflate the eyes", p.grow == 1.0f);
+  check("anger is red, not a grey half-blend", p.hot >= 0.85f && p.hot <= 1.0f);
+  check("the angry eyelids are thick diagonal blocks",
+        p.lid >= 0.3f && p.lid <= 0.4f);
+  check("the inner corners angle harder than 11 degrees",
+        p.rotL >= 15.0f && p.rotR <= -15.0f);
+  check("anger trembles softly, not a full shake",
+        p.tremble >= 0.2f && p.tremble <= 0.45f);
+  check("anger cuts a thin bottom lid", p.bottom >= 0.1f && p.bottom <= 0.2f);
   check("the two faces do not share their body",
         dizzyFace.grow == 1.0f && dizzyFace.tremble == 0.0f &&
-            p.grow > dizzyFace.grow && p.tremble > dizzyFace.tremble);
+            p.tremble > dizzyFace.tremble);
   check("anger turns the eyes further than dizziness",
         p.rotL > dizzyFace.rotL + 5.0f && p.rotR < dizzyFace.rotR - 5.0f);
   {
-    float maxAbs = 0.0f, lo = 0.0f, hi = 0.0f;
-    for (uint32_t t = 3400; t < 4100; t += 40) {
-      float g = buddyImuPose(&sh, t).gazeX;
-      if (fabsf(g) > maxAbs) maxAbs = fabsf(g);
-      if (g < lo) lo = g;
-      if (g > hi) hi = g;
+    float tMin = 2.0f, tMax = 0.0f, hMin = 2.0f, hMax = 0.0f, gMax = 0.0f;
+    for (uint32_t t = 3400; t < 4400; t += 20) {
+      BuddyImuPose q = buddyImuPose(&sh, t);
+      if (q.tremble < tMin) tMin = q.tremble;
+      if (q.tremble > tMax) tMax = q.tremble;
+      if (q.hot < hMin) hMin = q.hot;
+      if (q.hot > hMax) hMax = q.hot;
+      if (fabsf(q.gazeX) > gMax) gMax = fabsf(q.gazeX);
     }
-    check("the angry eyes slam toward a screen edge", maxAbs > 45.0f);
-    check("the slam bounces both ways", hi > 40.0f && lo < -40.0f);
-    check("the slam stays on the glass", maxAbs <= 56.0f);
+    check("the angry tremble and heat pulse", tMax - tMin > 0.12f && hMax - hMin > 0.08f);
+    check("the angry face holds its gaze, no slam", gMax < 1.0f);
+    check("the pulse stays contained", tMax <= 0.45f && hMax <= 1.0f && hMin >= 0.85f);
   }
   p = buddyImuPose(&sh, 7000);
   check("anger expires", !p.angry);
@@ -113,6 +119,28 @@ int main() {
   check("a second burst inside the window is anger", p.angry && !p.dizzy);
   p = buddyImuPose(&ra, 9000);
   check("and it expires", !p.angry);
+
+  printf("-- anger excludes dizziness even while shaking\n");
+  {
+    BuddyImu ex;
+    feed(ex, 0, 0, 1, 0, 100);
+    for (uint32_t t = 100; t <= 400; t += 100) feed(ex, 0, 0, 3.0f, t, 100);
+    for (uint32_t t = 500; t <= 800; t += 100) feed(ex, 0, 0, 3.0f, t, 100);
+    check("the second burst escalated to anger", buddyImuPose(&ex, 800).angry);
+    // Keep shaking well past the 6 s burst window: in the old machine the
+    // window rolled over and booked a fresh dizzy spell under the anger.
+    for (uint32_t t = 900; t <= 7600; t += 100) feed(ex, 0, 0, 3.0f, t, 100);
+    bool both = false, booked = false;
+    for (uint32_t t = 800; t <= 7600; t += 50) {
+      BuddyImuPose q = buddyImuPose(&ex, t);
+      if (q.angry && q.dizzy) both = true;
+      if (q.angry && (int32_t)(ex.dizzyUntil - t) > 0) booked = true;
+    }
+    check("anger and dizziness never appear together", !both);
+    check("shaking during anger never books a dizzy spell", !booked);
+    p = buddyImuPose(&ex, 7000);
+    check("shaking past the 6 s window stays anger, not dizzy", p.angry && !p.dizzy);
+  }
 
   printf("-- the idle game keeps the reactions calm\n");
   {
@@ -153,6 +181,31 @@ int main() {
     check("the dizzy gaze turns", turned);
     check("and spirals inwards instead of orbiting", early > late + 3.0f);
     check("the dizzy eyes stay on the glass", early <= 12.1f);
+    // Faster mareo: the whole spell is shorter than the old 2.5 s, the spiral
+    // winds harder (3.5 turns instead of 2.5) and the wobble swings faster.
+    check("the dizzy spell is shorter than the old 2.5 s", BUDDY_DIZZY_MS <= 1500u);
+    int gazeCrossings = 0;
+    float lastX = 0.0f;
+    for (uint32_t t = 400; t < 400 + BUDDY_DIZZY_MS; t += 5) {
+      float gx = buddyImuPose(&dz, t).gazeX;
+      if (lastX != 0.0f && ((gx > 0.0f) != (lastX > 0.0f))) gazeCrossings++;
+      lastX = gx;
+    }
+    check("the dizzy spiral winds faster", gazeCrossings >= 7);
+    float lastRot = 1.0f, lastT = 0.0f, sumGap = 0.0f;
+    int swings = 0;
+    for (uint32_t t = 400; t < 400 + BUDDY_DIZZY_MS; t += 5) {
+      float r = buddyImuPose(&dz, t).rot;
+      if (r == 0.0f) continue;
+      if ((r > 0.0f) != (lastRot > 0.0f) && lastT > 0.0f) {
+        sumGap += (float)(t - lastT);
+        swings++;
+      }
+      lastRot = r;
+      lastT = (float)t;
+    }
+    check("the dizzy wobble swings faster than the old 900 ms",
+          swings >= 4 && sumGap / (float)swings <= 350.0f);
   }
 
   printf("-- the mood the bead follows\n");

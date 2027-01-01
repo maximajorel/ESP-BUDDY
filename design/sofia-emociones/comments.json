@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "comments": [
+    {
+      "id": "ukd20yhd",
+      "file": "04-giroscopio.html",
+      "selector": "#grid > article:nth-of-type(1) > div:nth-of-type(1) > canvas",
+      "excerpt": "Marea (actual): Sacudida sostenida de 2,5 g durante 300 ms: espiral de mirada que se encoge, vaivén de 9°, párpado en 0.38 y un poco de calor.",
+      "comment": "Este necesito que sea mas rapido a como esta ahora",
+      "createdAt": "2027-01-01T00:28:52.174Z",
+      "status": "resolved",
+      "sentAt": "2027-01-01T00:30:16.354Z",
+      "resolvedAt": "2027-01-01T00:33:13.933Z",
+      "resolution": "Marea acelerada implementada en firmware: 1,5 s (antes 2,5 s), espiral de 3,5 vueltas, vaivén de ~570 ms; excluyente con el enojo."
+    },
+    {
+      "id": "irupyzyl",
+      "file": "05-enojados.html",
+      "selector": "#grid > article:nth-of-type(2)",
+      "excerpt": "E1 Ceño vencido Elegida ✓ Párpados gruesos en diagonal hacia adentro y abajo, sin inflar el ojo; un pulso corto de temblor y calor medio. Loop 4 s · canales: rotL/R, lid, bottom, hot, tremble",
+      "comment": "Vamos a reemplazarlo por esto, pero es muy importante que cuando está enojado no le afecte con el mareo. Bien?, o sea, el efecto de mareo no afecta cuando esté enojado, solo se muestra esto, o sea, no se da ninguno de los dos casos.",
+      "createdAt": "2027-01-01T00:30:02.107Z",
+      "status": "resolved",
+      "sentAt": "2027-01-01T00:30:02.154Z",
+      "resolvedAt": "2027-01-01T00:30:27.459Z",
+      "resolution": "E1 Ceño vencido queda marcado como elegido (reemplaza el enojo actual) y se agrega la regla de exclusión: enojo y mareo nunca se superponen."
+    },
+    {
+      "id": "vj2a9e00",
+      "file": "01-sueno-ensueno.html",
+      "selector": "#grid > article:nth-of-type(5)",
+      "excerpt": "S4 Se acomoda Elegir Se corre y se ladea buscando postura, abre apenas una rendija para ver dónde está y vuelve a cerrar. Loop 8 s · canales: gazeX/Y, tilt, open, lid",
+      "comment": "Este lo quiero",
+      "createdAt": "2027-01-01T00:35:07.209Z",
+      "status": "resolved",
+      "sentAt": "2027-01-01T00:36:07.384Z",
+      "resolvedAt": "2027-01-01T00:36:32.634Z",
+      "resolution": "S1, S4 y S6 quedan marcadas como elegidas en 01-sueno-ensueno; P1 y P3 en 03-pensando."
+    },
+    {
+      "id": "lf9wlp2i",
+      "file": "01-sueno-ensueno.html",
+      "selector": "#grid > article:nth-of-type(2)",
+      "excerpt": "S1 Sueño profundo Elegir Respiración más honda y lenta, con una inhalación larga por vuelta; el brillo baja y sube con el aire. Loop 9 s · canales: open 0, bob, rx, glow",
+      "comment": "este lo quiero",
+      "createdAt": "2027-01-01T00:35:14.897Z",
+      "status": "resolved",
+      "sentAt": "2027-01-01T00:36:07.384Z",
+      "resolvedAt": "2027-01-01T00:36:32.634Z",
+      "resolution": "S1, S4 y S6 quedan marcadas como elegidas en 01-sueno-ensueno; P1 y P3 en 03-pensando."
+    },
+    {
+      "id": "bbt7zex3",
+      "file": "01-sueno-ensueno.html",
+      "selector": "#grid > article:nth-of-type(7)",
+      "excerpt": "S6 Despertar soñoliento Elegir Entre sueños entreabre los párpados a media asta, mira hacia arriba sin foco y se vuelve a hundir. Loop 8 s · se parece a la etapa 60–120 s de hoy (lid 0.08) · canales: open, lid, gazeY, rx, glow",
+      "comment": "Este lo quiero",
+      "createdAt": "2027-01-01T00:35:20.563Z",
+      "status": "resolved",
+      "sentAt": "2027-01-01T00:36:07.384Z",
+      "resolvedAt": "2027-01-01T00:36:32.634Z",
+      "resolution": "S1, S4 y S6 quedan marcadas como elegidas en 01-sueno-ensueno; P1 y P3 en 03-pensando."
+    },
+    {
+      "id": "2rcgy8vg",
+      "file": "03-pensando.html",
+      "selector": "#grid > article:nth-of-type(2)",
+      "excerpt": "P1 Barrido de lectura Elegir Saltos rápidos y pausas: izquierda, centro, derecha, centro. Como si releyera opciones en una lista. Loop 5,2 s · canales: gazeX, lid, bottom",
+      "comment": "Este lo quiero",
+      "createdAt": "2027-01-01T00:35:35.564Z",
+      "status": "resolved",
+      "sentAt": "2027-01-01T00:36:07.384Z",
+      "resolvedAt": "2027-01-01T00:36:32.634Z",
+      "resolution": "S1, S4 y S6 quedan marcadas como elegidas en 01-sueno-ensueno; P1 y P3 en 03-pensando."
+    },
+    {
+      "id": "i0a74bou",
+      "file": "03-pensando.html",
+      "selector": "#grid > article:nth-of-type(4)",
+      "excerpt": "P3 Duda Elegir Cabeza ladeada 8°, un solo ojo entrecerrado y la mirada arriba a la derecha, sostenida; un parpadeo al medio. Loop 6 s · canales: tilt, gazeX/Y, lidL, open",
+      "comment": "Este lo quiero",
+      "createdAt": "2027-01-01T00:35:47.445Z",
+      "status": "resolved",
+      "sentAt": "2027-01-01T00:36:07.384Z",
+      "resolvedAt": "2027-01-01T00:36:32.634Z",
+      "resolution": "S1, S4 y S6 quedan marcadas como elegidas en 01-sueno-ensueno; P1 y P3 en 03-pensando."
+    }
+  ]
+}

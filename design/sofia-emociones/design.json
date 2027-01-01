@@ -1,0 +1,41 @@
+{
+  "title": "Sofía · emociones nuevas y eventos aleatorios",
+  "brief": "Catálogo de propuestas animadas para la cara de Sofía en el vidrio de 320x172: sueño y ensoñación, ojos que se entretejen en idle, variantes de pensamiento, eventos disparados por el giroscopio y alternativas de ojos enojados. Cada celda es una propuesta con código para elegir cuáles sí y cuáles no.",
+  "artboards": [
+    {
+      "file": "01-sueno-ensueno.html",
+      "title": "Sueño y ensoñación",
+      "tradeoff": "Seis variantes de sueño comparten el mismo lenguaje (barra + respiración): a simple vista S1 y S2 se parecen, y el movimiento continuo de S3 puede leerse como placa colgada si la mesa está quieta. S5 y el dominó de la familia 2 piden un canal por ojo (openL/openR) que hoy no existe: el parpadeo es parejo.",
+      "width": 1180,
+      "height": 1280
+    },
+    {
+      "file": "02-ociosos-entretejidos.html",
+      "title": "Ociosos · ojos que se entretejen",
+      "tradeoff": "Más vida de reojo, pero entretejer los ojos es movimiento continuo: si se elige como loop permanente deja de ser «evento» y pasa a protector de pantalla; por eso se propone como evento de época, no como estado. I1 además necesita tocar el gap mínimo entre ojos, hoy 10 px, y WINK ya ocupa el gesto de guiñar: por eso I3 propone una ola simultánea en vez de otro guiño.",
+      "width": 1180,
+      "height": 1280
+    },
+    {
+      "file": "03-pensando.html",
+      "title": "Pensando · variantes",
+      "tradeoff": "Pensar con gesto se lee mejor, pero si el bridge alterna thinking/tool muy seguido, los ritmos de P1 y P2 pueden tartamudear al cortarse; P6 (mirada que se va) puede confundirse con desconexión o sin bridge, porque también baja el brillo.",
+      "width": 1180,
+      "height": 1280
+    },
+    {
+      "file": "04-giroscopio.html",
+      "title": "Giroscopio · según cómo la movés",
+      "tradeoff": "Depende de señales que el firmware hoy no expone (giro Z, magnitud en caída, umbral de tilt sostenido) y los umbrales son propuestas: un falso positivo de caída o voltereta sería muy molesto, así que conviene elegir pocos y con histéresis. G1 extiende la compensación de gravedad actual y puede pelearse con ella si no se limita.",
+      "width": 1180,
+      "height": 1280
+    },
+    {
+      "file": "05-enojados.html",
+      "title": "Enojados · alternativas",
+      "tradeoff": "Enojo en la forma y no en el color: la fría y la de una ceja son más ambiguas sin contexto y podrían leerse como cansancio o duda. El ceño vencido lleva la rotación por ojo de ±11° (la de hoy) a ±16° con párpado grueso; conviene verlo a tamaño real antes de decidir.",
+      "width": 1180,
+      "height": 1280
+    }
+  ]
+}

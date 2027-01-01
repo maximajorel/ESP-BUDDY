@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ociosos · ojos que se entretejen · Sofía emociones</title>
+<style>
+  :root {
+    --bg: #0e1015; --card: #161a22; --inset: #1b212b; --line: #262d3a;
+    --tx: #e8ecf4; --dim: #94a0b4; --accent: #00b4ff; --accent-soft: #0b2b38;
+    --eye: #00b4ff; --hot: #ff3c1e; --gold: #ffd700;
+    --radius: 16px; --tap: 40px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--tx);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding: 24px 18px 40px;
+  }
+  main { max-width: 1180px; margin: 0 auto; }
+  header.top {
+    display: flex; gap: 16px; align-items: flex-start; justify-content: space-between;
+    flex-wrap: wrap; margin-bottom: 18px;
+  }
+  .kicker {
+    margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--accent);
+  }
+  h1 { margin: 0; font-size: 26px; line-height: 1.15; letter-spacing: -0.02em; }
+  .sub { margin: 8px 0 0; color: var(--dim); font-size: 14px; max-width: 68ch; }
+  .tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  button {
+    font: inherit; font-weight: 650; font-size: 13px; color: var(--tx);
+    background: var(--inset); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 14px; min-height: var(--tap); cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .count { font-size: 12px; color: var(--dim); min-width: 110px; text-align: right; }
+  .grid {
+    display: grid; gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 348px), 1fr));
+  }
+  .cell {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .cell.picked { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .cell.ref { border-style: dashed; }
+  .glass {
+    background: #000; border: 1px solid var(--line); border-radius: 10px;
+    overflow: hidden; display: flex; justify-content: center;
+  }
+  canvas { display: block; width: 320px; max-width: 100%; height: auto; aspect-ratio: 320 / 172; }
+  .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .code {
+    font: 650 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 5px 7px; border-radius: 6px; background: var(--accent-soft);
+    color: var(--accent); border: 1px solid #12303c;
+  }
+  .ref .code { background: #22242a; color: var(--dim); border-color: var(--line); }
+  h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+  .tag { margin-left: auto; font-size: 11px; color: var(--dim); }
+  .pick { margin-left: auto; min-height: 34px; padding: 5px 11px; font-size: 12px; border-radius: 8px; }
+  .pick[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1a1400; }
+  .desc { margin: 0; font-size: 13px; line-height: 1.45; color: var(--tx); opacity: 0.9; }
+  .meta { margin: 0; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--dim); }
+  footer { margin-top: 24px; display: flex; flex-direction: column; gap: 8px; }
+  .hint { margin: 0; font-size: 13px; color: var(--tx); }
+  .hint b { color: var(--accent); }
+  .tradeoff {
+    margin: 0; border-left: 2px solid var(--accent); padding-left: 12px;
+    color: var(--dim); font-size: 13px;
+  }
+  .legend {
+    display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--dim);
+  }
+  .key i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 4px; vertical-align: -1px; }
+  @media (prefers-reduced-motion: reduce) { .cell { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <p class="kicker">Sofía · emociones nuevas · familia 2 de 5</p>
+      <h1>Ociosos · ojos que se entretejen</h1>
+      <p class="sub">Seis gestos lentos para cuando no pasa nada: cómo se entretejen los ojos entre sí. Serían eventos de idle nuevos, con la misma época y probabilidad baja de los 13 actuales (bug, guiño, asomo, bostezo…) y la misma regla de ceder el paso al bridge.</p>
+    </div>
+    <div class="tools">
+      <button id="play" type="button">Pausar</button>
+      <button id="copy" type="button">Copiar elegidas</button>
+      <span id="count" class="count" aria-live="polite">ninguna elegida</span>
+    </div>
+  </header>
+
+  <section class="grid" id="grid" aria-label="Propuestas animadas de Ociosos · ojos que se entretejen"></section>
+
+  <footer>
+    <p class="hint"><b>Cómo comentar:</b> usá el código de cada celda — por ejemplo «S2 y S5 sí, S4 no». «Elegir» marca tu lista en este navegador y <b>Copiar elegidas</b> te arma el texto para pegar.</p>
+    <p class="tradeoff"><b>Tradeoff:</b> Más vida de reojo, pero entretejer los ojos es movimiento continuo: si se elige como loop permanente deja de ser «evento» y pasa a protector de pantalla; por eso se propone como evento de época, no como estado. I1 además necesita tocar el gap mínimo entre ojos, hoy 10 px, y WINK ya ocupa el gesto de guiñar: por eso I3 propone una ola simultánea en vez de otro guiño.</p>
+    <p class="legend">
+      <span class="key"><i style="background: var(--eye)"></i> ojo del dueño #00b4ff</span>
+      <span class="key"><i style="background: var(--hot)"></i> calor #ff3c1e</span>
+      <span class="key">Vidrio 320×172 a escala 1:1 · glow aproximado (en la placa se ditheriza)</span>
+      <span class="key">Celda punteada = comportamiento actual, referencia</span>
+    </p>
+  </footer>
+</main>
+<script>
+var VARIANTS = [
+  { code:"HOY", ref:true, name:"Idle de hoy", desc:"Microsacadas de 1–3 px, respiración de 4,5 s y algún parpadeo. La referencia quieta.", meta:"Referencia · sin cambios", duration:5000, still:1200, anim:function refIdle(t, D, H) { var o = {}; o.bob = 1.2 * H.osc(t, 2500); var bl = H.bump(t, 2600, 2680, 2720, 2860); o.open = 1 - 0.95 * bl; o.gazeX = 2.5 * H.bump(t, 600, 1200, 1400, 1600) - 1.5 * H.bump(t, 3600, 4100, 4300, 4600); o.glow = 0.95; return o; } },
+  { code:"I1", ref:false, name:"Nudo", desc:"Los ojos se inclinan al centro hasta tocarse y se trenzan en espejo (rotación opuesta), sostienen un instante y se sueltan.", meta:"Loop 7 s · canales: eyeL/R, rotL/R, tilt · pide relajar el gap mínimo (hoy 10 px)", duration:7000, still:2600, anim:function I1(t, D, H) { var o = {}; var k = H.bump(t, 1100, 2600, 3700, 5300); o.eyeL = 20 * k; o.eyeR = -20 * k; o.rotL = 16 * k; o.rotR = -16 * k; o.tilt = 3 * k; o.lid = 0.04 + 0.08 * k; o.bob = 0.6 * k; o.glow = 0.95 + 0.05 * k; return o; } },
+  { code:"I2", ref:false, name:"Nado", desc:"Ritmo continuo: se acercan y se separan a la vez que suben y bajan, cada uno girando en espejo como dos peces alrededor del mismo punto.", meta:"Loop 6 s · canales: eyeL/R, gazeY, rotL/R, lid", duration:6000, still:1500, anim:function I2(t, D, H) { var o = {}; var a = 2 * Math.PI * t / D; o.eyeL = 9 * Math.sin(a); o.eyeR = -9 * Math.sin(a); o.gazeY = 4 * Math.cos(a); o.rotL = 8 * Math.sin(a + 0.6); o.rotR = -8 * Math.sin(a + 0.6); o.lid = 0.10 + 0.06 * Math.sin(a); o.glow = 0.95; return o; } },
+  { code:"I3", ref:false, name:"Ola", desc:"Una ola de párpado viaja de un ojo al otro y vuelve: mientras uno se cierra el otro se abre, con una leve inclinación que acompaña.", meta:"Loop 6 s · canal nuevo: openL/openR (hoy el guiño cierra uno y después el otro, no a la vez)", duration:6000, still:1500, anim:function I3(t, D, H) { var o = {}; var a = 2 * Math.PI * t / D; o.openL = 1 - 0.78 * (0.5 + 0.5 * Math.sin(a)); o.openR = 1 - 0.78 * (0.5 + 0.5 * Math.sin(a + Math.PI)); o.lidL = 0.10 * Math.max(0, Math.sin(a)); o.lidR = 0.10 * Math.max(0, -Math.sin(a)); o.tilt = 2 * Math.sin(a); o.bob = 0.6 * Math.sin(a); o.glow = 0.95; return o; } },
+  { code:"I4", ref:false, name:"Hamaca", desc:"El par se hamaca en perspectiva: un ojo se agranda y el otro se achica, con el párpado del lado lejano cayendo un poco.", meta:"Loop 5,2 s · canales: turn, tilt, lidL/lidR, bob", duration:5200, still:1300, anim:function I4(t, D, H) { var o = {}; var s = H.osc(t, 5200); o.turn = 0.5 * s; o.tilt = 2.5 * s; o.lidL = 0.20 * Math.max(0, s); o.lidR = 0.20 * Math.max(0, -s); o.bob = 0.8 * H.osc(t, 5200, 0.25); o.glow = 0.95; return o; } },
+  { code:"I5", ref:false, name:"Persecución", desc:"Un ojo lidera el vaivén y el otro lo copia con 420 ms de retraso: se estiran y se juntan persiguiéndose.", meta:"Loop 7 s · canales: eyeL/R, rotL/R", duration:7000, still:1800, anim:function I5(t, D, H) { var o = {}; var a = 2 * Math.PI * t / D; var b = 2 * Math.PI * (t - 420) / D; o.eyeL = -13 * Math.sin(a); o.eyeR = -13 * Math.sin(b); o.rotL = -4 * Math.sin(a); o.rotR = -4 * Math.sin(b); o.lid = 0.08; o.glow = 0.95; return o; } },
+  { code:"I6", ref:false, name:"Deriva", desc:"Mirada que flota en una curva lenta y continua (no sacudidas), con un cruce breve de ojos al pasar y un parpadeo largo.", meta:"Loop 10 s · canales: gazeX/Y, eyeL/R, lid, open", duration:10000, still:6600, anim:function I6(t, D, H) { var o = {}; var a = 2 * Math.PI * t / D; o.gazeX = 9 * Math.sin(a); o.gazeY = 4 * Math.sin(2 * a + 0.7); o.lid = 0.14 + 0.06 * Math.sin(a + 1); var gl = H.bump(t, 6200, 6700, 7000, 7420); o.eyeL = 8 * gl; o.eyeR = -8 * gl; var bl = H.bump(t, 3600, 3680, 3720, 3860); o.open = 1 - 0.94 * bl; o.glow = 0.92; return o; } }
+];
+
+(function () {
+  "use strict";
+  var EYE = "#00b4ff", HOT = "#ff3c1e";
+  var DEF = { gazeX: 0, gazeY: 0, eyeL: 0, eyeR: 0, rx: 48, ry: 48, lid: 0, lidL: 0, lidR: 0, bottom: 0, rot: 0, rotL: 0, rotR: 0, hot: 0, bob: 0, grow: 1, tremble: 0, open: 1, openL: 1, openR: 1, glow: 1, turn: 0, tilt: 0 };
+  var TAU = Math.PI * 2;
+  var H = {
+    PI: Math.PI, TAU: TAU,
+    sin: Math.sin, cos: Math.cos,
+    clamp: function (x, a, b) { return Math.max(a, Math.min(b, x)); },
+    sm: function (a, b, x) { var k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); },
+    bump: function (t, a, b, c, d) { return H.sm(a, b, t) * (1 - H.sm(c, d, t)); },
+    osc: function (t, period, phase) { return Math.sin(TAU * (t / period + (phase || 0))); },
+    ease: function (k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
+  };
+
+  function rr(ctx, x, y, w, h, r) {
+    var m = Math.min(w, h) / 2;
+    if (r > m) r = m;
+    if (r < 0) r = 0;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function withAlpha(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + Math.min(1, Math.max(0, a)) + ")";
+  }
+
+  function mix(hex, hot) {
+    if (!hot) return hex;
+    var a = parseInt(hex.slice(1), 16), b = parseInt(HOT.slice(1), 16);
+    var ch = function (s) { return Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * hot); };
+    return "rgb(" + ch(16) + "," + ch(8) + "," + ch(0) + ")";
+  }
+
+  function nz(i) {
+    var x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function draw(ctx, p, tMs) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, 320, 172);
+    var col = mix(EYE, Math.max(0, Math.min(1, p.hot)));
+    var glow = Math.max(0, Math.min(1.35, p.glow));
+    var grow = Math.max(0.2, p.grow);
+    var tilt = p.tilt * Math.PI / 180;
+    var ct = Math.cos(tilt), st = Math.sin(tilt);
+    var baseX = 160 + p.gazeX + p.turn * 8;
+    var baseY = 88 + p.gazeY + p.bob;
+    var tremb = p.tremble || 0;
+    var tick = Math.floor(tMs / 33);
+    var tex = tremb * 2.6 * (nz(tick) * 2 - 1);
+    var tey = tremb * 1.8 * (nz(tick + 91) * 2 - 1);
+    var xs = [baseX - 55 + p.eyeL, baseX + 55 + p.eyeR];
+    var sc = [1 - p.turn * 14, 1 + p.turn * 14];
+    sc = [1 - p.turn * 0.14, 1 + p.turn * 0.14];
+    var i, g;
+    for (i = 0; i < 2; i++) {
+      var ex = xs[i] + tex, ey = baseY + tey;
+      var dx = ex - 160, dy = ey - 88;
+      ex = 160 + dx * ct - dy * st;
+      ey = 88 + dx * st + dy * ct;
+      var s = grow * sc[i];
+      var rx = p.rx * s, ry = p.ry * s;
+      var op = p.open * (i === 0 ? p.openL : p.openR);
+      op = Math.max(0, Math.min(1, op));
+      var ryEff = 4 + (ry - 4) * op;
+      if (ryEff < 4) ryEff = 4;
+      var pads = [[10, 0.10], [7, 0.16], [4, 0.22]];
+      var padScale = 0.7 + 0.3 * glow;
+      for (g = 0; g < pads.length; g++) {
+        var pad = pads[g][0] * padScale;
+        var alpha = Math.min(1, pads[g][1] * glow);
+        if (alpha <= 0.001) continue;
+        ctx.fillStyle = withAlpha(col, alpha);
+        rr(ctx, ex - rx - pad, ey - ryEff - pad, 2 * (rx + pad), 2 * (ryEff + pad), Math.min(rx, ryEff) * 0.38 + pad * 0.6);
+        ctx.fill();
+      }
+      var ang = (p.rot + p.tilt + (i === 0 ? p.rotL : p.rotR)) * Math.PI / 180;
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(ang);
+      ctx.fillStyle = col;
+      ctx.globalAlpha = Math.max(0, Math.min(1, glow));
+      rr(ctx, -rx, -ryEff, 2 * rx, 2 * ryEff, Math.min(rx, ryEff) * 0.38);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      var lidF = Math.max(0, Math.min(1, p.lid + (i === 0 ? p.lidL : p.lidR)));
+      var lidY = -ryEff + 2 * ryEff * lidF;
+      if (lidY > -ryEff) {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(-rx - 18, -ryEff - 18, 2 * rx + 36, lidY + ryEff + 18);
+      }
+      var botF = Math.max(0, Math.min(1, p.bottom));
+      var botY = ryEff - 2 * ryEff * botF;
+      if (botY < ryEff) {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(-rx - 18, botY, 2 * rx + 36, ryEff - botY + 18);
+      }
+      ctx.restore();
+    }
+  }
+
+  function poseFor(v, t) {
+    var p = {};
+    var k;
+    for (k in DEF) p[k] = DEF[k];
+    var r = v.anim(t, v.duration, H) || {};
+    for (k in r) p[k] = r[k];
+    return p;
+  }
+
+  var grid = document.getElementById("grid");
+  var countEl = document.getElementById("count");
+  var copyBtn = document.getElementById("copy");
+  var playBtn = document.getElementById("play");
+  var storeKey = "sofia-emociones-pick-v1";
+  var picked = {};
+  try { picked = JSON.parse(localStorage.getItem(storeKey) || "{}") || {}; } catch (e) { picked = {}; }
+
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var playing = !reduced;
+  var cells = [];
+
+  var io = ("IntersectionObserver" in window) ? new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      var c = en.target.__cell;
+      if (c) c.visible = en.isIntersecting;
+    });
+  }, { rootMargin: "140px" }) : null;
+
+  VARIANTS.forEach(function (v, idx) {
+    var art = document.createElement("article");
+    art.className = "cell" + (v.ref ? " ref" : "");
+    var glass = document.createElement("div");
+    glass.className = "glass";
+    var cv = document.createElement("canvas");
+    cv.width = 320;
+    cv.height = 172;
+    cv.setAttribute("role", "img");
+    cv.setAttribute("aria-label", v.name + ": " + v.desc);
+    glass.appendChild(cv);
+
+    var head = document.createElement("div");
+    head.className = "head";
+    var code = document.createElement("span");
+    code.className = "code";
+    code.textContent = v.code;
+    var h = document.createElement("h2");
+    h.textContent = v.name;
+    head.appendChild(code);
+    head.appendChild(h);
+
+    var cell = {
+      v: v,
+      ctx: cv.getContext("2d"),
+      el: art,
+      visible: true,
+      offset: (idx * 971) % v.duration,
+      still: (v.still != null) ? v.still : Math.round(v.duration * 0.35)
+    };
+    art.__cell = cell;
+
+    if (!v.ref) {
+      var pick = document.createElement("button");
+      pick.type = "button";
+      pick.className = "pick";
+      pick.setAttribute("aria-pressed", picked[v.code] ? "true" : "false");
+      pick.textContent = picked[v.code] ? "Elegida ✓" : "Elegir";
+      pick.setAttribute("aria-label", (picked[v.code] ? "Quitar " : "Elegir ") + v.code + " " + v.name);
+      pick.addEventListener("click", function () {
+        if (picked[v.code]) {
+          delete picked[v.code];
+          pick.setAttribute("aria-pressed", "false");
+          pick.textContent = "Elegir";
+          art.classList.remove("picked");
+        } else {
+          picked[v.code] = v.name;
+          pick.setAttribute("aria-pressed", "true");
+          pick.textContent = "Elegida ✓";
+          art.classList.add("picked");
+        }
+        try { localStorage.setItem(storeKey, JSON.stringify(picked)); } catch (e) {}
+        syncCount();
+      });
+      if (picked[v.code]) art.classList.add("picked");
+      head.appendChild(pick);
+    } else {
+      var tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = "ya existe";
+      head.appendChild(tag);
+    }
+
+    var desc = document.createElement("p");
+    desc.className = "desc";
+    desc.textContent = v.desc;
+    var meta = document.createElement("p");
+    meta.className = "meta";
+    meta.textContent = v.meta;
+
+    art.appendChild(glass);
+    art.appendChild(head);
+    art.appendChild(desc);
+    art.appendChild(meta);
+    grid.appendChild(art);
+    cells.push(cell);
+    if (io) io.observe(art);
+  });
+
+  function syncCount() {
+    var n = 0;
+    for (var k in picked) if (Object.prototype.hasOwnProperty.call(picked, k)) n++;
+    countEl.textContent = n === 0 ? "ninguna elegida" : (n === 1 ? "1 elegida" : n + " elegidas");
+  }
+
+  function renderStill() {
+    for (var i = 0; i < cells.length; i++) {
+      draw(cells[i].ctx, poseFor(cells[i].v, cells[i].still), cells[i].still);
+    }
+  }
+
+  var elapsed = 0;
+  var last = performance.now();
+  var lastDraw = 0;
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = now - last;
+    last = now;
+    if (!playing) return;
+    elapsed += dt;
+    if (now - lastDraw < 45) return;
+    lastDraw = now;
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i];
+      if (!c.visible) continue;
+      var t = (elapsed + c.offset) % c.v.duration;
+      draw(c.ctx, poseFor(c.v, t), t);
+    }
+  }
+
+  playBtn.addEventListener("click", function () {
+    playing = !playing;
+    playBtn.textContent = playing ? "Pausar" : "Reanudar";
+    last = performance.now();
+  });
+
+  copyBtn.addEventListener("click", function () {
+    var lines = [];
+    var keys = Object.keys(picked).sort();
+    for (var i = 0; i < keys.length; i++) lines.push(keys[i] + " — " + picked[keys[i]]);
+    var text = lines.length ? lines.join("\n") : "(ninguna elegida todavía)";
+    var done = function () {
+      copyBtn.textContent = "Copiado ✓";
+      setTimeout(function () { copyBtn.textContent = "Copiar elegidas"; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else {
+      fallbackCopy(text);
+      done();
+    }
+  });
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  if (reduced) {
+    playing = false;
+    playBtn.textContent = "Reanudar";
+    renderStill();
+  } else {
+    renderStill();
+  }
+  syncCount();
+  requestAnimationFrame(frame);
+})();
+
+</script>
+</body>
+</html>

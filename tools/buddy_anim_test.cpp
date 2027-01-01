@@ -42,8 +42,17 @@ int main() {
   printf("-- asleep ladder (the local sleep clock drives its bands)\n");
   BuddyPose p = buddyPose(BUDDY_ASLEEP, 1000, 1000, seed);
   check("under 60 s it is neutral and open", !p.closed && p.lid < 0.02f);
-  p = buddyPose(BUDDY_ASLEEP, 70000, 70000, seed);
-  check("60-120 s drifts the gaze", p.gazeX != 0.0f || p.lid > 0.05f);
+  {
+    float maxOpen = 0.0f, maxLid = 0.0f, minGazeY = 0.0f;
+    for (uint32_t age = 60000u; age < 68000u; age += 40u) {
+      BuddyPose q = buddyPose(BUDDY_ASLEEP, age, age, seed);
+      if (q.open > maxOpen) maxOpen = q.open;
+      if (q.lid > maxLid) maxLid = q.lid;
+      if (q.gazeY < minGazeY) minGazeY = q.gazeY;
+    }
+    check("60-120 s opens a sleepy crack (S6)", maxOpen > 0.3f && maxLid > 0.3f);
+    check("and looks up unfocused before sinking", minGazeY < -3.0f);
+  }
   p = buddyPose(BUDDY_ASLEEP, 130000, 130000, seed);
   check("120-180 s drops the lids", p.lid >= 0.3f && !p.closed);
   p = buddyPose(BUDDY_ASLEEP, 190000, 190000, seed);
@@ -181,12 +190,12 @@ int main() {
     float bobA = buddyPose(BUDDY_IDLE, 0, 0, seed).bob;
     float bobB = buddyPose(BUDDY_IDLE, 0, 900, seed).bob;
     check("idle breathes", fabsf(bobA - bobB) > 0.2f);
-    float asleep = buddyPose(BUDDY_ASLEEP, 190000, 190000, seed).bob;
-    float asleepLater = buddyPose(BUDDY_ASLEEP, 190000, 191500, seed).bob;
-    check("the face breathes until it falls asleep",
-          fabsf(buddyPose(BUDDY_ASLEEP, 70000, 70000, seed).bob -
-                buddyPose(BUDDY_ASLEEP, 70000, 71500, seed).bob) > 0.3f);
-    check("and then it stops completely", asleep == 0.0f && asleepLater == 0.0f);
+    float asleep = buddyPose(BUDDY_ASLEEP, 180000u + 1000u, 181000u, seed).bob;
+    float asleepLater = buddyPose(BUDDY_ASLEEP, 180000u + 2500u, 182500u, seed).bob;
+    check("light sleep breathes (S6)",
+          fabsf(buddyPose(BUDDY_ASLEEP, 60000u, 60000u, seed).bob -
+                buddyPose(BUDDY_ASLEEP, 64000u, 64000u, seed).bob) > 0.3f);
+    check("deep sleep keeps breathing slowly (S1)", fabsf(asleep - asleepLater) > 0.5f);
   }
 
   printf("-- gesture rotation\n");
@@ -214,10 +223,41 @@ int main() {
     BuddyGesture g = buddyGestureAt(age, seed);
     BuddyPose q = buddyPose(BUDDY_THINKING, age, age, seed);
     if (q.closed) asleep = true;
-    if (g.slot % 6 == 5 && q.bottom > 0.2f) tired = true;
+    if (g.slot % 8 == 5 && q.bottom > 0.2f) tired = true;
   }
   check("20 s+ adds the tired bottom-lid gesture", tired);
   check("thinking never falls asleep", !asleep);
+  {
+    // Chosen slots: P1 "barrido de lectura" (slot 6, from the start) and
+    // P3 "duda" (slot 7, once the cycle grows to 8 after 20 s).
+    float scanMin = 99.0f, scanMax = -99.0f;
+    bool scanLid = false;
+    for (uint32_t age = 0; age < 90000u; age += 20u) {
+      BuddyGesture g = buddyGestureAt(age, seed);
+      uint32_t count = age > 20000u ? 8u : 7u;
+      if (g.slot % count != 6u) continue;
+      BuddyPose q = buddyPose(BUDDY_THINKING, age, age, seed);
+      if (q.gazeX < scanMin) scanMin = q.gazeX;
+      if (q.gazeX > scanMax) scanMax = q.gazeX;
+      if (q.lid >= 0.13f && q.lid <= 0.15f && q.bottom >= 0.05f) scanLid = true;
+    }
+    check("P1 scan reaches both sides", scanMin <= -13.0f && scanMax >= 13.0f);
+    check("P1 scan carries the reading lid", scanLid);
+    float doubtTilt = 0.0f, doubtLidL = 0.0f;
+    bool blinkMid = false;
+    for (uint32_t age = 20000u; age < 90000u; age += 10u) {
+      BuddyGesture g = buddyGestureAt(age, seed);
+      if (g.slot % 8u != 7u) continue;
+      uint32_t inSlot = age - g.startMs;
+      BuddyPose q = buddyPose(BUDDY_THINKING, age, age, seed);
+      if (q.tilt > doubtTilt) doubtTilt = q.tilt;
+      if (q.lidL > doubtLidL) doubtLidL = q.lidL;
+      if (inSlot >= 2600u && inSlot < 2740u && q.blink) blinkMid = true;
+    }
+    check("P3 doubt tilts the head", doubtTilt >= 7.0f);
+    check("P3 doubt squints one eye", doubtLidL >= 0.25f);
+    check("P3 doubt blinks mid-slot", blinkMid);
+  }
 
   printf("-- tool cycle\n");
   p = buddyPose(BUDDY_TOOL, 50, 50, seed);
@@ -385,23 +425,50 @@ int main() {
     check("there is at least one long blink", longBlink > 0);
   }
 
-  printf("-- the asleep face freezes\n");
+  printf("-- deep sleep breathes (S1) and settles (S4)\n");
   {
-    // Deep sleep past three minutes: the eyes shut and nothing moves at all.
-    bool moved = false;
-    for (uint32_t t = 0; t < 6000; t += 50) {
-      BuddyPose a = buddyPose(BUDDY_ASLEEP, 190000, 1000 + t, seed);
-      BuddyPose b = buddyPose(BUDDY_ASLEEP, 190000, 1050 + t, seed);
-      if (!a.closed) moved = true;
-      if (fabsf(a.bob) > 0.001f || fabsf(a.gazeX) > 0.001f ||
-          fabsf(a.gazeY) > 0.001f) {
-        moved = true;
-      }
-      if (a.blink || b.blink) moved = true;
+    // S1: past three minutes the eyes stay shut (the 4 px bar) and the face
+    // breathes: a 4.5 s swing and one long inhale per 9 s loop, no blink.
+    bool allClosed = true, blinked = false;
+    float bobMin = 99.0f, bobMax = -99.0f, glowMin = 99.0f, glowMax = -99.0f;
+    int rxMin = 999, rxMax = -999;
+    for (uint32_t t = 0; t < 9000u; t += 40u) {
+      BuddyPose a = buddyPose(BUDDY_ASLEEP, 180000u + t, 180000u + t, seed);
+      if (!a.closed) allClosed = false;
+      if (a.blink) blinked = true;
+      if (a.bob < bobMin) bobMin = a.bob;
+      if (a.bob > bobMax) bobMax = a.bob;
+      if (a.glow < glowMin) glowMin = a.glow;
+      if (a.glow > glowMax) glowMax = a.glow;
+      if (a.rx < rxMin) rxMin = a.rx;
+      if (a.rx > rxMax) rxMax = a.rx;
     }
     BuddyPose asleep = buddyPose(BUDDY_ASLEEP, 190000, 5000, seed);
-    check("deep sleep shuts the eyes", asleep.closed);
-    check("and nothing at all happens there", !moved);
+    check("deep sleep shuts the eyes", asleep.closed && allClosed);
+    check("and never blinks", !blinked);
+    check("deep sleep breathes slowly", bobMax > 1.5f && bobMin < -1.5f);
+    check("the long inhale swells the eye", rxMax - rxMin >= 3);
+    check("the glow follows the breath", glowMax - glowMin > 0.1f);
+
+    // S4: one 8 s settle window every 120 s of sleep, never before.
+    uint32_t tl = 99;
+    check("no settle right after falling asleep", !buddySleepSettleAt(1000u, &tl));
+    check("no settle at 30 s", !buddySleepSettleAt(30000u, &tl));
+    check("no settle mid-epoch", !buddySleepSettleAt(60000u, &tl));
+    check("settle starts at the second minute",
+          buddySleepSettleAt(120000u, &tl) && tl == 0u);
+    check("settle lasts 8 s", buddySleepSettleAt(127999u, &tl) && tl == 7999u);
+    check("settle stops after 8 s", !buddySleepSettleAt(128000u, &tl));
+    BuddyPose outside = buddyPose(BUDDY_ASLEEP, 300000u, 300000u, seed);
+    check("outside the window deep sleep stays shut", outside.closed);
+    BuddyPose settle = buddyPose(BUDDY_ASLEEP, 240000u + 2600u, 242600u, seed);
+    check("the settle tilts and shifts the pair",
+          settle.tilt > 3.0f && fabsf(settle.gazeX) > 2.0f && !settle.closed);
+    BuddyPose peek = buddyPose(BUDDY_ASLEEP, 240000u + 4500u, 244500u, seed);
+    check("the settle opens a crack to peek", !peek.closed && peek.open > 0.12f);
+    BuddyPose nod = buddyPose(BUDDY_ASLEEP, 120000u + 2600u, 122600u, seed);
+    check("the settle also plays over the nodding band",
+          nod.tilt > 3.0f && nod.lid >= 0.3f && !nod.closed);
   }
 
   printf("-- idle distractions\n");

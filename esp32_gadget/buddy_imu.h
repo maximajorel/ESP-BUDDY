@@ -59,8 +59,9 @@ struct BuddyImuPose {
   float rotR = 0;
   float hot = 0;       // 0..1 tint towards red
   // The anatomy that makes anger a different face instead of the dizzy one
-  // with a red tint: the eye grows, the eyelid block angles with the eye and
-  // the whole pair trembles. Dizzy keeps both neutral: no growth, no tremble.
+  // with a red tint: the eyelid blocks angle towards the nose over a thin
+  // bottom cut, and a short pulse of tremble and heat carries the rage. The
+  // eye is not inflated. Dizzy keeps both neutral: no growth, no tremble.
   float grow = 1.0f;
   float tremble = 0;
   // Lying flat on the table (either face) for a while is what the sleeping
@@ -69,9 +70,11 @@ struct BuddyImuPose {
   uint32_t lyingMs = 0;
 };
 
-// How long the dizzy spiral and its recovery last, matching the 2.5 s the
-// reaction books in buddyImuFeed.
-#define BUDDY_DIZZY_MS 2500u
+// How long the dizzy spiral and its recovery last, matching the 1.5 s the
+// reaction books in buddyImuFeed. The owner asked for a faster mareo than the
+// old 2.5 s: the spiral now turns 3.5 times inside the shorter window and the
+// wobble runs at ~570 ms per swing instead of ~900 ms.
+#define BUDDY_DIZZY_MS 1500u
 
 // What the face is feeling, in the small vocabulary the rear bead understands.
 // Pure, so the LED decision is host-tested even though a WS2812 cannot be read
@@ -111,7 +114,9 @@ static inline void buddyImuFeed(BuddyImu *s, const float a[3], const float g[3],
 
   // A sustained shake of 2.5 g for 300 ms makes it dizzy. Shaking again while
   // it is still dizzy, or a second burst inside six seconds, is too much: the
-  // dizzy wobble is replaced by anger.
+  // dizzy wobble is replaced by anger, and anger is exclusive with dizziness:
+  // a burst that lands while anger is live refreshes the anger and never books
+  // a dizzy spell, even when the burst window has rolled over.
   if (mag > 2.5f) {
     s->shakeMs += (float)dtMs;
   } else {
@@ -125,11 +130,12 @@ static inline void buddyImuFeed(BuddyImu *s, const float a[3], const float g[3],
     }
     s->shakeBursts++;
     bool stillDizzy = (int32_t)(s->dizzyUntil - nowMs) > 0;
-    if (stillDizzy || s->shakeBursts >= 2) {
+    bool stillAngry = (int32_t)(s->angryUntil - nowMs) > 0;
+    if (stillDizzy || stillAngry || s->shakeBursts >= 2) {
       s->angryUntil = nowMs + 3500;
       s->dizzyUntil = 0;
     } else {
-      s->dizzyUntil = nowMs + 2500;
+      s->dizzyUntil = nowMs + BUDDY_DIZZY_MS;
     }
   }
 
@@ -234,35 +240,28 @@ static inline BuddyImuPose buddyImuPose(const BuddyImu *s, uint32_t nowMs) {
   }
 
   if ((int32_t)(s->angryUntil - nowMs) > 0) {
-    // Anger is its own face, not the dizzy one in red: the eyes grow, the
-    // eyelid blocks angle towards the nose and the pair trembles while it slams
-    // wall to wall. Dizzy (below) keeps the spiral, the droop and the wobble, so
-    // the two reactions never read alike.
+    // Anger, E1 "Ceno vencido": thick diagonal lids angled towards the nose
+    // over a thin bottom cut, with a short pulse of tremble and medium heat.
+    // The eye is not inflated and the pair does not slam: the anger lives in
+    // the shape. This branch is exclusive with the dizzy one below: while
+    // anger is live the mareo is never shown, and vice versa.
     p.angry = true;
-    p.grow = 1.12f;
-    p.tremble = 1.0f;
-    // The lids carry the emotion: each eye turns so its upper lid falls towards
-    // the nose, and the pair reads "\/". No droopy bottom lid: that was what
-    // made anger look tired.
-    p.rotL = 11.0f;
-    p.rotR = -11.0f;
-    p.lid = 0.46f;
-    p.gazeY = 1.0f;
-    p.hot = 1.0f;
-    // The eyes slam from one screen edge to the other: a triangle wave, so the
-    // direction flips hard at the walls instead of sliding like a sine, and the
-    // eye line leans into each hit. 640 ms per round trip reads as a tantrum.
-    const float periodMs = 640.0f;
-    const float amp = 50.0f;
-    float t = fmodf((float)nowMs, periodMs) / periodMs;
-    float tri = t < 0.5f ? (4.0f * t - 1.0f) : (3.0f - 4.0f * t);
-    p.gazeX = tri * amp;
-    p.rot = tri * 4.0f;
+    p.rotL = 16.0f;
+    p.rotR = -16.0f;
+    p.lid = 0.34f;
+    p.bottom = 0.14f;
+    // One 900 ms pulse: a contained tremble and a red beat. Heat stays at the
+    // red end (0.88..1.0): the renderer blends the owner cyan towards hot red
+    // linearly, so a half mix turned the eyes grey instead of red.
+    float pulse = 0.5f + 0.5f * sinf((float)nowMs * (6.2831853f / 900.0f));
+    p.hot = 0.88f + 0.12f * pulse;
+    p.tremble = 0.22f + 0.18f * pulse;
   } else if ((int32_t)(s->dizzyUntil - nowMs) > 0) {
     // Dizzy: the eyes spiral (a radius that shrinks while it turns), the lids
     // droop and the head wobbles. A spiral, not an orbit: the gaze loses reach
-    // as the reaction runs, which is what reads as "mareado". No growth, no
-    // tremble, so it never looks like anger.
+    // as the reaction runs, which is what reads as "mareado". Faster than the
+    // first pass: 3.5 turns inside the 1.5 s window and a ~570 ms wobble. No
+    // growth, no tremble, so it never looks like anger.
     p.dizzy = true;
     // The spiral follows the reaction's own clock, not the boot clock, so it
     // always starts wide and winds inwards.
@@ -270,11 +269,11 @@ static inline BuddyImuPose buddyImuPose(const BuddyImu *s, uint32_t nowMs) {
     float t = (float)(nowMs - startedAt) / (float)BUDDY_DIZZY_MS;
     if (t < 0.0f) t = 0.0f;
     if (t > 1.0f) t = 1.0f;
-    float angle = t * 6.2831853f * 2.5f;
+    float angle = t * 6.2831853f * 3.5f;
     float radius = 12.0f - 9.0f * t;
     p.gazeX = cosf(angle) * radius;
     p.gazeY = sinf(angle) * radius * 0.6f + 2.0f;
-    p.rot = sinf((float)nowMs * 0.007f) * 9.0f;
+    p.rot = sinf((float)nowMs * 0.011f) * 9.0f;
     p.lid = 0.38f;
     p.hot = 0.12f;
   } else {
