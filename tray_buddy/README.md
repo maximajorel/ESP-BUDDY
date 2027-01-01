@@ -9,6 +9,10 @@ La dirección de diseño es `../design/tray-buddy/01-popover-bandeja.html` y los
 tokens salen de `../design/system.md`: papel, tinta, bordes de 1px, stickers
 planos, sin gradientes y sin `box-shadow`.
 
+Cuando no hay equipo configurado, el asistente lo busca en la red local por
+mDNS (`_espbuddy._tcp`) en vez de pedir la IPv4, y deja el ingreso manual de
+dirección y puerto como fallback plegable (`../design/tray-deteccion/`).
+
 ## Stack
 
 Tauri v2. El webview es el del sistema (WebView2 en Windows, WKWebView en macOS,
@@ -80,6 +84,29 @@ que cruzan la medianoche:
 node tools/preview.js day          # tomorrow, old, empty, unauthorized, session,
 node tools/preview.js late-night   # busy, multiday, late-night
 ```
+
+El asistente de conexión también tiene su modo, con el contrato real de
+`discover_buddies` (el equipo se anuncia por mDNS como `_espbuddy._tcp.local`
+en el puerto 80, con TXT `name` y `mac`):
+
+```bash
+node tools/preview.js detect search   # found | none
+```
+
+`search` deja la búsqueda colgada a propósito para ver la tarjeta de «Buscando
+en tu red»; `found` devuelve dos equipos y `none` la lista vacía con el ingreso
+manual abierto.
+
+La ventana del chat de Sofía tiene su propio modo, con el mismo truco pero un
+`__TAURI__` que reproduce el contrato de Hermes (estado configurado, sonda
+sana y una secuencia de eventos con una aprobación de por medio):
+
+```bash
+node tools/preview.js chat         # 780x648, la ventana de conversación
+```
+
+Los dos modos comparten `ui/tokens.css`, que es el único lugar donde vive el
+bloque `:root`: agregar un color ahí lo ve el popover y el chat a la vez.
 
 ## Instalación
 
